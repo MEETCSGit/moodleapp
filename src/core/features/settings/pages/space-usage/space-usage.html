@@ -17,7 +17,7 @@
     </ion-refresher>
     <core-loading [hideUntil]="loaded" placeholderType="column" placeholderHeight="128px" [placeholderLimit]="8">
         <ion-list class="limited-width">
-            <core-sites-list [accountsList]="accountsList">
+            <core-sites-list [accountsList]="accountsList" [hideSiteUrl]="true">
                 <ng-template #siteLabel let-site="site">
                     @if (site.spaceUsage !== undefined) {
                         <ion-badge color="light">{{ site.spaceUsage | coreBytesToSize }}</ion-badge>

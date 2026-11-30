@@ -156,6 +156,13 @@ export class CoreUnauthenticatedSite {
             return CoreConstants.CONFIG.appname;
         }
 
+        // A name set in the app configuration for this site replaces the site's full name, only in the app.
+        const displayName = CoreConstants.CONFIG.sites?.find((site) =>
+            site.displayname && CoreUrl.sameDomainAndPath(site.url, this.siteUrl))?.displayname;
+        if (displayName) {
+            return displayName;
+        }
+
         const siteName = this.getInfo()?.sitename || this.publicConfig?.sitename;
         if (siteName) {
             return siteName;

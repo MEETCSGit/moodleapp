@@ -48,6 +48,11 @@ import { CoreSharedModule } from '@/core/shared.module';
 import { CoreMainMenuUserButtonComponent } from '../../components/user-menu-button/user-menu-button';
 import { BackButtonPriority } from '@/core/constants';
 import { CoreKeyboard } from '@static/keyboard';
+import { CoreQRScan } from '@services/qrscan';
+import { CoreCustomMenu } from '@features/mainmenu/services/custommenu';
+import { CORE_QRREADER_MENU_FEATURE_NAME } from '@features/viewer/constants';
+import { CorePromiseUtils } from '@static/promise-utils';
+import clientConfig from '@/../client.config.json';
 
 /**
  * Page that displays the main menu of the app.
@@ -81,6 +86,7 @@ export default class CoreMainMenuPage implements OnInit, OnDestroy {
     tabs: HandlerToDisplay[] = [];
     allHandlers?: CoreMainMenuHandlerToDisplay[];
     readonly loaded = signal(false);
+    readonly showMoreTab = signal(true); // False when the More page would only have App settings (hide_empty_more_tab).
     showTabs = false;
     morePageName = MAIN_MENU_MORE_PAGE_NAME;
     selectedTab?: string;
@@ -218,6 +224,8 @@ export default class CoreMainMenuPage implements OnInit, OnDestroy {
 
         this.tabs = newTabs;
 
+        this.updateMoreTabVisibility(handlers);
+
         // Sort them by priority so new handlers are in the right position.
         this.tabs.sort((a, b) => (b.priority || 0) - (a.priority || 0));
 
@@ -290,6 +298,32 @@ export default class CoreMainMenuPage implements OnInit, OnDestroy {
                 await CoreContentLinksHelper.handleLink(url);
             },
         });
+    }
+
+    /**
+     * Hide the More tab when it would only show App settings (client.config.json hide_empty_more_tab). App settings is
+     * then opened from the user menu. The tab is shown again as soon as the More page has something else.
+     *
+     * @param mainHandlers Handlers shown as tabs.
+     */
+    protected async updateMoreTabVisibility(mainHandlers: CoreMainMenuHandlerToDisplay[]): Promise<void> {
+        if (!clientConfig.app_data?.hide_empty_more_tab) {
+            this.showMoreTab.set(true);
+
+            return;
+        }
+
+        const hasMoreHandlers = !!this.allHandlers?.some((handler) => !mainHandlers.includes(handler));
+        const showScanQR = CoreQRScan.canScanQR() &&
+            !CoreSites.getCurrentSite()?.isFeatureDisabled(CORE_QRREADER_MENU_FEATURE_NAME);
+        if (hasMoreHandlers || showScanQR) {
+            this.showMoreTab.set(true);
+
+            return;
+        }
+
+        const customItems = await CorePromiseUtils.ignoreErrors(CoreCustomMenu.getCustomMainMenuItems(), []);
+        this.showMoreTab.set(!!customItems?.length);
     }
 
     /**

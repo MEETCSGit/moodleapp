@@ -37,11 +37,12 @@ import { CoreSiteLogoComponent } from '@/core/components/site-logo/site-logo';
 import { CoreAlerts } from '@services/overlays/alerts';
 import { CoreDynamicComponent } from '@components/dynamic-component/dynamic-component';
 import { CorePromiseUtils } from '@static/promise-utils';
+import { CorePath } from '@static/path';
 import clientConfig from '@/../client.config.json';
 import type { ReloadableComponent } from '@coretypes/reloadable-component';
 import { CoreCustomMenu, CoreCustomMenuItem } from '@features/mainmenu/services/custommenu';
 import { CoreCustomMenuItemComponent } from '../custom-menu-item/custom-menu-item';
-import { CORE_SETTINGS_PREFERENCES_PAGE_NAME } from '@features/settings/constants';
+import { CORE_SETTINGS_PAGE_NAME, CORE_SETTINGS_PREFERENCES_PAGE_NAME } from '@features/settings/constants';
 
 /**
  * Component to display a user menu.
@@ -73,6 +74,12 @@ export class CoreMainMenuUserMenuComponent implements OnInit, OnDestroy {
     displayContactSupport = false;
     removeAccountOnLogout = false;
     displayLogoutButton = clientConfig.app_data?.display_side_menu_logout_menu;
+    // Site logo, name and link at the top of the menu (client.config.json, shown unless set to false).
+    displaySiteInfo = clientConfig.app_data?.display_side_menu_site_info !== false;
+    // Website support page that replaces "Contact site support" (client.config.json side_menu_support_portal_path).
+    supportPortalUrl?: string;
+    // App settings is in the user menu when the More tab is hidden (client.config.json hide_empty_more_tab).
+    displayAppSettings = !!clientConfig.app_data?.hide_empty_more_tab;
 
     protected siteId?: string;
     protected siteName?: string;
@@ -93,6 +100,8 @@ export class CoreMainMenuUserMenuComponent implements OnInit, OnDestroy {
             this.displaySwitchAccount = false;
         }
         this.displayContactSupport = new CoreUserAuthenticatedSupportConfig(currentSite).canContactSupport();
+        const supportPortalPath = clientConfig.app_data?.side_menu_support_portal_path;
+        this.supportPortalUrl = supportPortalPath ? CorePath.concatenatePaths(currentSite.getURL(), supportPortalPath) : undefined;
         this.removeAccountOnLogout = !!CoreConstants.CONFIG.removeaccountonlogout;
         this.displaySiteUrl = currentSite.shouldDisplayInformativeLinks();
 
@@ -231,6 +240,19 @@ export class CoreMainMenuUserMenuComponent implements OnInit, OnDestroy {
     }
 
     /**
+     * Open App settings.
+     *
+     * @param event Click event.
+     */
+    async openAppSettings(event: Event): Promise<void> {
+        await this.close(event);
+
+        // Full page with a back button (as on the login screens). Inside the main menu it would open as the first page of
+        // the hidden More tab, without a way back.
+        CoreNavigator.navigate(`/${CORE_SETTINGS_PAGE_NAME}`);
+    }
+
+    /**
      * A handler was clicked.
      *
      * @param event Click event.
@@ -254,6 +276,20 @@ export class CoreMainMenuUserMenuComponent implements OnInit, OnDestroy {
     async contactSupport(event: Event): Promise<void> {
         await this.close(event);
         await CoreUserSupport.contact();
+    }
+
+    /**
+     * Open the website support portal in the app, logged in as the app user.
+     *
+     * @param event Click event.
+     */
+    async openSupportPortal(event: Event): Promise<void> {
+        if (!this.supportPortalUrl) {
+            return;
+        }
+
+        await this.close(event);
+        await CoreSites.getRequiredCurrentSite().openInAppWithAutoLogin(this.supportPortalUrl);
     }
 
     /**

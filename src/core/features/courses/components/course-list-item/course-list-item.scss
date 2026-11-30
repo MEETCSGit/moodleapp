@@ -87,6 +87,31 @@ ion-card {
     @include ellipsis();
 }
 
+// Course duration and number of modules.
+.core-course-card-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.core-course-card-detail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--gray-100);
+    color: var(--gray-800);
+    font-size: 12px;
+    line-height: 1.4;
+
+    ion-icon {
+        color: var(--primary);
+        font-size: 12px;
+    }
+}
+
 ion-chip {
     margin-top: 8px;
     margin-left: 0;

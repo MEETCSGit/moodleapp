@@ -12,13 +12,19 @@
     {
       "name": "Vector",
       "alias": "Vector",
+      "displayname": "Vector Learning Portal",
       "url":"https://upgrade.vector.meetcs.com",
       "logo": "assets/img/vector/logo-black.png",
       "staging": false
     },
     "side_menu_site_url" : "https://vector.meetcs.com",
     "display_side_menu_switch_account_menu" : true,
-    "display_side_menu_logout_menu" : true
+    "display_side_menu_logout_menu" : true,
+    "display_side_menu_site_info" : false,
+    "side_menu_support_portal_path" : "local/academic_ticket_system/index.php",
+    "course_card_duration_field" : "course_duration",
+    "course_card_show_module_count" : true,
+    "hide_empty_more_tab" : true
   },
 
   "author_data" :{

@@ -2741,6 +2741,11 @@ export type CoreLoginSiteInfo = {
     url: string;
 
     /**
+     * Name to show in the app instead of the site's full name (for example in the home screen header).
+     */
+    displayname?: string;
+
+    /**
      * Image URL of the site.
      */
     imageurl?: string;

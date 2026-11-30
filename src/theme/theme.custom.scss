@@ -81,3 +81,29 @@ ion-title,
     --core-bottom-tabs-color-selected: #78184A;
     --core-bottom-tabs-background-selected: transparent;
 }
+
+// Course cards: the course name is the focus (Roboto Medium). The category (domain) name below it is plain secondary
+// text in Roboto Light, not a purple pill.
+core-courses-course-list-item {
+    .item-heading {
+        font-weight: 500;
+    }
+
+    ion-chip.core-course-category {
+        --background: transparent;
+        background: transparent !important;
+        color: var(--ion-text-color-step-300, #495057) !important;
+        font-weight: 300;
+        min-height: 0;
+        height: auto;
+        margin-top: 4px;
+        padding: 0;
+    }
+}
+
+// User initials (shown when the user has no picture), like the website: Pansy Purple letters on a light purple circle.
+core-user-avatar .userinitials {
+    background-color: rgb(120 24 74 / 10%) !important;
+    color: #78184A !important;
+    font-weight: 500;
+}

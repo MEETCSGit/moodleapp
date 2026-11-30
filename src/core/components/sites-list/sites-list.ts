@@ -57,6 +57,7 @@ export class CoreSitesListComponent<T extends CoreSiteBasicInfo> {
     readonly sitesClickable = input(false, { transform: toBoolean }); // Whether the sites are clickable.
     readonly currentSiteClickable = input<boolean, unknown>(undefined, { transform: toBoolean }); // Set a different clickable value
                                                                                                   // for current site.
+    readonly hideSiteUrl = input(false, { transform: toBoolean }); // Whether to hide the website link under the site name.
     readonly onSiteClicked = output<T>();
 
     @ContentChild('siteItem') siteItemTemplate?: TemplateRef<{ site: T; isCurrentSite: boolean }>;
@@ -97,6 +98,10 @@ export class CoreSitesListComponent<T extends CoreSiteBasicInfo> {
      * @returns Whether to display URL.
      */
     displaySiteUrl(site: CoreSiteBasicInfo): boolean {
+        if (this.hideSiteUrl()) {
+            return false;
+        }
+
         return CoreSitesFactory.makeSite(site.id, site.siteUrl, '', { info: site.info }).shouldDisplayInformativeLinks();
     }
 

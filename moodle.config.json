@@ -91,6 +91,7 @@
         {
             "name": "Vector",
             "alias": "Vector",
+            "displayname": "Vector Learning Portal",
             "url": "https://upgrade.vector.meetcs.com",
             "logo": "assets/img/vector/logo-black.png",
             "staging": false

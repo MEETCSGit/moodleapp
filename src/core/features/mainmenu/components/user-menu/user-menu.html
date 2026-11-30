@@ -19,7 +19,9 @@
     <core-loading [hideUntil]="handlersLoaded" placeholderType="column" placeholderHeight="48px">
         <ion-list>
             @if (siteInfo) {
-                @if (displaySiteUrl) {
+                @if (!displaySiteInfo) {
+                    <!-- Site logo, name and link hidden by the client configuration. -->
+                } @else if (displaySiteUrl) {
                     <!-- Site info with URL and clickable. -->
                     <ion-item button class="core-usermenu-siteinfo ion-text-wrap" lines="full" [detail]="false" [href]="siteUrl" core-link>
                         <ion-label>
@@ -70,7 +72,25 @@
                 </ion-label>
             </ion-item>
 
-            @if (displayContactSupport) {
+            @if (displayAppSettings) {
+                <ion-item button (click)="openAppSettings($event)" [attr.aria-label]="'core.settings.appsettings' | translate"
+                    [detail]="true" class="core-user-menu-app-settings">
+                    <ion-icon name="fas-gears" slot="start" aria-hidden="true" />
+                    <ion-label>
+                        <p class="item-heading">{{ 'core.settings.appsettings' | translate }}</p>
+                    </ion-label>
+                </ion-item>
+            }
+
+            @if (supportPortalUrl) {
+                <ion-item button (click)="openSupportPortal($event)" [attr.aria-label]="'core.user.supportportal' | translate"
+                    [detail]="true" detailIcon="open-outline" class="core-user-menu-support">
+                    <ion-icon name="fas-ticket" slot="start" aria-hidden="true" />
+                    <ion-label>
+                        <p class="item-heading">{{ 'core.user.supportportal' | translate }}</p>
+                    </ion-label>
+                </ion-item>
+            } @else if (displayContactSupport) {
                 <ion-item button (click)="contactSupport($event)" [attr.aria-label]="'core.user.support' | translate" [detail]="true"
                     detailIcon="open-outline" class="core-user-menu-support">
                     <ion-icon name="fas-envelope" slot="start" aria-hidden="true" />

@@ -48,6 +48,9 @@ import { CoreErrorHelper } from '@services/error-helper';
 import { CoreSharedModule } from '@/core/shared.module';
 import { CoreEnrolInfoIcon } from '@features/enrol/services/enrol-delegate';
 import { CoreCoursePrefetch, CorePrefetchStatusInfo } from '@features/course/services/course-prefetch';
+import { CoreCourse } from '@features/course/services/course';
+import { CoreText } from '@static/text';
+import clientConfig from '@/../client.config.json';
 
 /**
  * This directive is meant to display an item for a list of courses.
@@ -93,6 +96,8 @@ export class CoreCoursesCourseListItemComponent implements OnInit, OnDestroy, On
     courseOptionMenuEnabled = false;
     progress = -1;
     completionUserTracked: boolean | undefined = false;
+    courseDuration?: string; // Value of the course duration custom field (client.config.json course_card_duration_field).
+    moduleCount?: number; // Number of modules (sections) of the course (client.config.json course_card_show_module_count).
 
     protected courseStatus: DownloadStatus = DownloadStatus.DOWNLOADABLE_NOT_DOWNLOADED;
     protected isDestroyed = false;
@@ -138,9 +143,45 @@ export class CoreCoursesCourseListItemComponent implements OnInit, OnDestroy, On
                 this.course.isfavourite !== undefined;
 
             this.initPrefetchCourse();
+            this.loadCardDetails();
 
         } else if ('enrollmentmethods' in this.course) {
             this.enrolmentIcons = await CoreEnrolHelper.getEnrolmentIcons(this.course.enrollmentmethods, this.course.id);
+        }
+    }
+
+    /**
+     * Load the course duration and the number of modules shown on the card, like the website My courses cards.
+     * Both are optional and set in client.config.json; nothing is shown when a value is not available.
+     */
+    protected async loadCardDetails(): Promise<void> {
+        const durationField = clientConfig.app_data?.course_card_duration_field;
+        const courseId = this.course.id;
+
+        if (durationField) {
+            try {
+                // The custom fields returned by the site are only the ones the user is allowed to see.
+                const customFields = 'customfields' in this.course && this.course.customfields
+                    ? this.course.customfields
+                    : (await CoreCourses.getCourseByField('id', courseId)).customfields;
+                const field = customFields?.find((customField) => customField.shortname === durationField);
+                const duration = field ? CoreText.decodeHTML(CoreText.cleanTags(field.value, { singleLine: true })).trim() : '';
+                this.courseDuration = duration || undefined;
+            } catch {
+                // Not available, the duration is not shown.
+            }
+        }
+
+        if (clientConfig.app_data?.course_card_show_module_count) {
+            try {
+                // Only the sections structure is requested. Sections the user cannot see and sections inside an activity
+                // (delegated sections) are not counted, as on the website.
+                const sections = await CoreCourse.getSections(courseId, true, true);
+                const count = sections.filter((section) => section.uservisible !== false && !section.component).length;
+                this.moduleCount = count || undefined;
+            } catch {
+                // Not available, the number of modules is not shown.
+            }
         }
     }
 

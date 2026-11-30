@@ -55,6 +55,25 @@
                     </ion-chip>
                 }
 
+                @if (courseDuration || moduleCount) {
+                    <div class="core-course-card-details">
+                        @if (courseDuration) {
+                            <span class="core-course-card-detail">
+                                <ion-icon name="far-clock" aria-hidden="true" />
+                                <span class="sr-only">{{ 'core.courses.courseduration' | translate }}</span>
+                                {{ courseDuration }}
+                            </span>
+                        }
+                        @if (moduleCount) {
+                            <span class="core-course-card-detail">
+                                <ion-icon name="fas-layer-group" aria-hidden="true" />
+                                @let modulesKey = moduleCount === 1 ? 'core.courses.onemodule' : 'core.courses.nummodules';
+                                {{ modulesKey | translate:{ $a: moduleCount } }}
+                            </span>
+                        }
+                    </div>
+                }
+
                 @if (course.visible === 0) {
                     <ion-chip color="info" class="core-course-additional-info ion-text-wrap core-course-hidden-message">
                         <ion-label>
