@@ -63,7 +63,20 @@ export class CoreMedia {
             extension = CoreMimetype.guessExtensionFromUrl(source.src);
         }
 
-        return !!extension && ['ogv', 'webm', 'oga', 'ogg'].includes(extension);
+        if (!extension || !['ogv', 'webm', 'oga', 'ogg'].includes(extension)) {
+            return false;
+        }
+
+        if (CorePlatform.isAndroid()) {
+            // Android plays WebM and Ogg itself. The JavaScript player (ogv.js) showed a black picture for some of these
+            // videos and played only the sound, so use it only when Android cannot play the type.
+            const type = source.type || CoreMimetype.getMimeType(extension) || '';
+            if (type && document.createElement('video').canPlayType(type) !== '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
