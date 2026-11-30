@@ -8,7 +8,7 @@ workflows:
     max_build_duration: 60
     environment:
       node: 24.16.0
-      xcode: 26.6   # Xcode 27 builds failed to apply the provisioning profile
+      xcode: 26.6   # newest Xcode 26, the earlier successful builds used Xcode 26
       cocoapods: default
     triggering:
       events: []   # start builds manually from the Codemagic dashboard
@@ -80,7 +80,7 @@ workflows:
     max_build_duration: 60
     environment:
       node: 24.16.0
-      xcode: 26.6   # Xcode 27 builds failed to apply the provisioning profile
+      xcode: 26.6   # newest Xcode 26, the earlier successful builds used Xcode 26
       cocoapods: default
       ios_signing:
         certificates:
@@ -155,10 +155,15 @@ workflows:
     integrations:
       app_store_connect: meetcs_app_store_connect
     environment:
+      # Signing with the Apple Distribution certificate stored in Codemagic (Team settings > codemagic.yaml
+      # settings > Code signing identities). Codemagic fetches the matching App Store profile with the integration.
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.vector.meetcs
       groups:
         - vector_signing
       node: 24.16.0
-      xcode: 26.6   # Xcode 27 builds failed to apply the provisioning profile
+      xcode: 26.6   # newest Xcode 26, the earlier successful builds used Xcode 26
       cocoapods: default
     triggering:
       events: []   # start builds manually from the Codemagic dashboard
@@ -209,9 +214,7 @@ workflows:
           done
       - name: Set up code signing
         script: |
-          keychain initialize
-          app-store-connect fetch-signing-files "com.vector.meetcs" --type IOS_APP_STORE --create
-          keychain add-certificates
+          # Certificate and profile are installed by Codemagic (environment ios_signing), apply them to the project.
           cd platforms/ios
           xcode-project use-profiles
       - name: Build signed IPA
