@@ -107,3 +107,11 @@ core-user-avatar .userinitials {
     color: #78184A !important;
     font-weight: 500;
 }
+
+// Video icon (video Files and Pages with a video), like the website: a circle with a play triangle instead of the
+// generic file-with-play icon.
+img[src*="assets/img/files/video.svg"],
+img[src*="/f/video"] {
+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23111' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='11'/%3E%3Cpath d='M13.2 11.6 21.4 16l-8.2 4.4Z'/%3E%3C/svg%3E") !important;
+    filter: none !important;
+}

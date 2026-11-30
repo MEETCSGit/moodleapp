@@ -20,7 +20,9 @@ import { CoreModuleHandlerBase } from '@features/course/classes/module-base-hand
 import { ADDON_MOD_PAGE_COMPONENT, ADDON_MOD_PAGE_MODNAME, ADDON_MOD_PAGE_PAGE_NAME } from '../../constants';
 import { ModFeature, ModArchetype, ModPurpose } from '@addons/mod/constants';
 import { CoreCourseModuleData } from '@features/course/services/course-helper';
-import { CoreSitesReadingStrategy } from '@services/sites';
+import { CoreSites, CoreSitesReadingStrategy } from '@services/sites';
+import { CoreMimetype } from '@static/mimetype';
+import clientConfig from '@/../client.config.json';
 
 /**
  * Handler to support page modules.
@@ -50,6 +52,21 @@ export class AddonModPageModuleHandlerService extends CoreModuleHandlerBase impl
      */
     isEnabled(): Promise<boolean> {
         return AddonModPage.isPluginEnabled();
+    }
+
+    /**
+     * A page with a video file in it shows the video icon, like a video File (client.config.json page_video_icon).
+     * Only uploaded videos are known here; embedded players (YouTube, Vimeo) are not detected.
+     *
+     * @inheritdoc
+     */
+    getIconSrc(module?: CoreCourseModuleData, modicon?: string): Promise<string | undefined> | string | undefined {
+        const hasVideo = module?.contentsinfo?.mimetypes.some((mimetype) => mimetype.startsWith('video/'));
+        if (clientConfig.app_data?.page_video_icon && hasVideo) {
+            return CoreMimetype.getFileIconForType('video', CoreSites.getCurrentSite());
+        }
+
+        return super.getIconSrc(module, modicon);
     }
 
     /**
