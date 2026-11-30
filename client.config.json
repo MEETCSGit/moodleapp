@@ -24,7 +24,8 @@
     "side_menu_support_portal_path" : "local/academic_ticket_system/index.php",
     "course_card_duration_field" : "course_duration",
     "course_card_show_module_count" : true,
-    "hide_empty_more_tab" : true
+    "hide_empty_more_tab" : true,
+    "hide_course_download_sizes" : true
   },
 
   "author_data" :{

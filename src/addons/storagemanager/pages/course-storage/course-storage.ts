@@ -43,6 +43,7 @@ import { CoreAlerts } from '@services/overlays/alerts';
 import { CoreErrorHelper } from '@services/error-helper';
 import { CoreSharedModule } from '@/core/shared.module';
 import { CoreCourseDownloadStatusHelper } from '@features/course/services/course-download-status-helper';
+import clientConfig from '@/../client.config.json';
 
 /**
  * Page that displays the amount of file storage used by each activity on the course, and allows
@@ -67,6 +68,9 @@ export default class AddonStorageManagerCourseStoragePage implements OnInit, OnD
     calculatingSize = true;
 
     downloadEnabled = false;
+    // The sizes are the space already used on the device, not the size of the content, so users read "730 bytes" as the
+    // size of the course. Hidden when set in client.config.json. The size is still shown before downloading.
+    showSizes = !clientConfig.app_data?.hide_course_download_sizes;
     downloadCourseEnabled = false;
 
     prefetchCourseData: CorePrefetchStatusInfo = {

@@ -25,18 +25,20 @@
                 </ion-card-title>
             </ion-card-header>
             <ion-card-content>
-                <ion-item class="size ion-text-wrap ion-no-padding">
-                    <ion-label>
-                        <p class="item-heading ion-text-wrap">{{ 'addon.storagemanager.totaldownloads' | translate }}</p>
-                    </ion-label>
-                    <ion-badge color="light" slot="end">
-                        @if (!calculatingSize) {
-                            {{ totalSize | coreBytesToSize }}
-                        } @else {
-                            {{ 'core.calculating' | translate }}
-                        }
-                    </ion-badge>
-                </ion-item>
+                @if (showSizes) {
+                    <ion-item class="size ion-text-wrap ion-no-padding">
+                        <ion-label>
+                            <p class="item-heading ion-text-wrap">{{ 'addon.storagemanager.totaldownloads' | translate }}</p>
+                        </ion-label>
+                        <ion-badge color="light" slot="end">
+                            @if (!calculatingSize) {
+                                {{ totalSize | coreBytesToSize }}
+                            } @else {
+                                {{ 'core.calculating' | translate }}
+                            }
+                        </ion-badge>
+                    </ion-item>
+                }
                 @if (downloadCourseEnabled) {
                     <ion-button (click)="prefetchCourse($event)" expand="block" fill="outline" class="ion-no-margin"
                         [disabled]="prefetchCourseData.loading">
@@ -76,14 +78,14 @@
                             <core-format-text [text]="section.name" contextLevel="course" [contextInstanceId]="section.course"
                                 [adaptImg]="false" />
                         </p>
-                        @if (!section.calculatingSize && section.totalSize > 0) {
+                        @if (showSizes && !section.calculatingSize && section.totalSize > 0) {
                             <ion-badge [color]="section.downloadStatus === statusDownloaded ? 'success' : 'light'">
                                 @if (section.downloadStatus === statusDownloaded) {
                                     <ion-icon name="fam-cloud-done" [attr.aria-label]="'core.downloaded' | translate" />
                                 }{{ section.totalSize | coreBytesToSize }}
                             </ion-badge>
                         }
-                        @if (section.calculatingSize) {
+                        @if (showSizes && section.calculatingSize) {
                             <ion-badge color="light">
                                 {{ 'core.calculating' | translate }}
                             </ion-badge>
@@ -152,15 +154,15 @@
                                             <core-format-text [text]="modOrSubsection.name" [courseId]="modOrSubsection.course"
                                                 contextLevel="module" [contextInstanceId]="modOrSubsection.id" [adaptImg]="false" />
                                         </p>
-                                        @if (!modOrSubsection.calculatingSize && modOrSubsection.totalSize > 0) {
+                                        @if (showSizes && !modOrSubsection.calculatingSize && modOrSubsection.totalSize > 0) {
                                             <ion-badge [color]="modOrSubsection.downloadStatus === statusDownloaded ? 'success' : 'light'">
                                                 @if (modOrSubsection.downloadStatus === statusDownloaded) {
                                                     <ion-icon name="fam-cloud-done" [attr.aria-label]="'core.downloaded' | translate" />
                                                 }{{ modOrSubsection.totalSize | coreBytesToSize }}
                                             </ion-badge>
                                         }
-                                        @if (modOrSubsection.calculatingSize ||
-                                            (section.isDownloading && modOrSubsection.downloadStatus === statusDownloaded)) {
+                                        @if (showSizes && (modOrSubsection.calculatingSize ||
+                                            (section.isDownloading && modOrSubsection.downloadStatus === statusDownloaded))) {
                                             <ion-badge color="light">
                                                 {{ 'core.calculating' | translate }}
                                             </ion-badge>
