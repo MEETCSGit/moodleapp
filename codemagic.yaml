@@ -13,6 +13,18 @@ workflows:
     triggering:
       events: []   # start builds manually from the Codemagic dashboard
     scripts:
+      - name: Use Node 24
+        script: |
+          # The app needs Node 24 (package.json engines ">=24.16 <25"). The machine default is newer and the
+          # environment "node" setting was not applied, so install the official build and use it in every later step.
+          NODE_VERSION=24.22.3
+          ARCH=$(uname -m | sed "s/x86_64/x64/")
+          NODE_DIR="$HOME/node-v$NODE_VERSION-darwin-$ARCH"
+          if [ ! -x "$NODE_DIR/bin/node" ]; then
+            curl -fsSL "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-darwin-$ARCH.tar.gz" | tar -xz -C "$HOME"
+          fi
+          echo "PATH=$NODE_DIR/bin:$PATH" >> "$CM_ENV"
+          "$NODE_DIR/bin/node" -v
       - name: Install dependencies
         script: npm ci --include=dev
       - name: Apply client config
@@ -78,6 +90,18 @@ workflows:
     triggering:
       events: []   # start builds manually from the Codemagic dashboard
     scripts:
+      - name: Use Node 24
+        script: |
+          # The app needs Node 24 (package.json engines ">=24.16 <25"). The machine default is newer and the
+          # environment "node" setting was not applied, so install the official build and use it in every later step.
+          NODE_VERSION=24.22.3
+          ARCH=$(uname -m | sed "s/x86_64/x64/")
+          NODE_DIR="$HOME/node-v$NODE_VERSION-darwin-$ARCH"
+          if [ ! -x "$NODE_DIR/bin/node" ]; then
+            curl -fsSL "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-darwin-$ARCH.tar.gz" | tar -xz -C "$HOME"
+          fi
+          echo "PATH=$NODE_DIR/bin:$PATH" >> "$CM_ENV"
+          "$NODE_DIR/bin/node" -v
       - name: Install dependencies
         script: npm ci --include=dev
       - name: Apply client config
@@ -139,6 +163,18 @@ workflows:
     triggering:
       events: []   # start builds manually from the Codemagic dashboard
     scripts:
+      - name: Use Node 24
+        script: |
+          # The app needs Node 24 (package.json engines ">=24.16 <25"). The machine default is newer and the
+          # environment "node" setting was not applied, so install the official build and use it in every later step.
+          NODE_VERSION=24.22.3
+          ARCH=$(uname -m | sed "s/x86_64/x64/")
+          NODE_DIR="$HOME/node-v$NODE_VERSION-darwin-$ARCH"
+          if [ ! -x "$NODE_DIR/bin/node" ]; then
+            curl -fsSL "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-darwin-$ARCH.tar.gz" | tar -xz -C "$HOME"
+          fi
+          echo "PATH=$NODE_DIR/bin:$PATH" >> "$CM_ENV"
+          "$NODE_DIR/bin/node" -v
       - name: Install dependencies
         script: npm ci --include=dev
       - name: Apply client config and set a unique build number
