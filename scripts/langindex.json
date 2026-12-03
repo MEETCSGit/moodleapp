@@ -2203,6 +2203,8 @@
   "core.ioscookieshelp": "local_moodlemobileapp",
   "core.irclassmediaunavailable": "local_moodlemobileapp",
   "core.irclassopenregistrationform": "local_moodlemobileapp",
+  "core.irclassotheraccount": "local_moodlemobileapp",
+  "core.irclassotheraccounttitle": "local_moodlemobileapp",
   "core.irclasspdfnologin": "local_moodlemobileapp",
   "core.irclasspdfopenwebsite": "local_moodlemobileapp",
   "core.irclasspdfpage": "local_moodlemobileapp",

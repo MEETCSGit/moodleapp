@@ -171,6 +171,8 @@
     "ioscookieshelp": "Embedded content might require cookies to work. Please go to the app's iOS settings, enable 'Allow Cross-Website Tracking' and try again.",
     "irclassmediaunavailable": "This video or audio is view only and cannot be played in the app at the moment.",
     "irclassopenregistrationform": "Open registration form",
+    "irclassotheraccount": "The website is logged in with a different account, so this page was closed to keep your purchases and forms on your own account. Please try again and, if asked to log in, use your own account ({{$a}}).",
+    "irclassotheraccounttitle": "Different account",
     "irclasspdfnologin": "The PDF viewer is still signing in. Please try again in a few minutes, or open it in the website viewer.",
     "irclasspdfopenwebsite": "Open in the website viewer",
     "irclasspdfpage": "Page {{$a}}",
