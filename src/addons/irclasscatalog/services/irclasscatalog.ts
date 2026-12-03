@@ -41,6 +41,18 @@ export class AddonIrclassCatalogProvider {
     }
 
     /**
+     * Clean a keyword as the site does (PARAM_TEXT removes HTML tags). The site refuses a keyword that changes when cleaned
+     * ("Invalid parameter value detected"), so text like <script>alert(1)</script> is sent as alert(1), as the website
+     * search page does.
+     *
+     * @param keyword Keyword typed by the learner.
+     * @returns Keyword to send.
+     */
+    static cleanKeyword(keyword: string): string {
+        return keyword.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    /**
      * Search the catalogue.
      *
      * @param filters Keyword, filters and page.
@@ -54,7 +66,7 @@ export class AddonIrclassCatalogProvider {
     ): Promise<AddonIrclassCatalogSearchResult> {
         const site = await CoreSites.getSite(options.siteId);
         const params: AddonIrclassCatalogFilters = {
-            q: filters.q.trim(),
+            q: AddonIrclassCatalogProvider.cleanKeyword(filters.q),
             category: filters.category,
             price: filters.price,
             delivery: filters.delivery,

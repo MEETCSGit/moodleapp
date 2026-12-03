@@ -19,6 +19,7 @@ import { CoreMainMenuUserButtonComponent } from '@features/mainmenu/components/u
 import { CoreCourseHelper } from '@features/course/services/course-helper';
 import { CoreNavigator } from '@services/navigator';
 import { CoreAlerts } from '@services/overlays/alerts';
+import { CoreWSError } from '@classes/errors/wserror';
 import { Translate } from '@singletons';
 import {
     AddonIrclassCatalog,
@@ -86,7 +87,10 @@ export default class AddonIrclassCatalogIndexPage implements OnInit {
             this.total = result.total;
             this.canLoadMore = this.courses.length < result.total;
         } catch (error) {
-            CoreAlerts.showError(error, { default: Translate.instant('core.courses.errorloadcourses') });
+            // A keyword the site still refuses (for example a lone "<") just finds nothing: no technical popup.
+            if (!(this.filters.q && error instanceof CoreWSError && error.errorcode === 'invalidparameter')) {
+                CoreAlerts.showError(error, { default: Translate.instant('core.courses.errorloadcourses') });
+            }
             this.courses = [];
             this.total = 0;
             this.canLoadMore = false;
