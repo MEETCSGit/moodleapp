@@ -64,6 +64,10 @@ export default class AddonIrclassOrdersOrderPage implements OnInit {
      * @returns Card type.
      */
     get stateType(): string {
+        if (this.paymentResult === 'failed') {
+            return 'danger';
+        }
+
         switch (this.order?.state) {
             case 'access':
             case 'notneeded':
@@ -75,6 +79,24 @@ export default class AddonIrclassOrdersOrderPage implements OnInit {
                 return 'danger';
             default:
                 return 'warning';
+        }
+    }
+
+    /**
+     * Payment result shown as the heading of the state card: success for a paid order, failed when the last payment
+     * did not go through. Sites before plugin 0.24.1 don't send paymentfailed: every Pay again order counts as failed.
+     *
+     * @returns Payment result, undefined when there is no result to show (not paid yet, checking...).
+     */
+    get paymentResult(): 'success' | 'failed' | undefined {
+        if (!this.order) {
+            return;
+        }
+        if (this.order.paymentsuccess || this.order.state === 'access' || this.order.state === 'settingup') {
+            return 'success';
+        }
+        if (this.order.paymentfailed ?? this.order.state === 'payagain') {
+            return 'failed';
         }
     }
 

@@ -185,4 +185,8 @@ export type AddonIrclassOrder = {
     canopencourse: boolean;
     canstartagain: boolean;
     orderurl: string;
+    paymentsuccess?: boolean; // The order is paid (amount is the amount paid). Sent by the site from plugin 0.23.2.
+    amount?: string; // Amount paid, or to pay, with currency.
+    paymentorderid?: string; // Payment Order ID sent to the payment gateway, empty when none.
+    paymentfailed?: boolean; // The last payment did not go through. Sent by the site from plugin 0.24.1.
 };

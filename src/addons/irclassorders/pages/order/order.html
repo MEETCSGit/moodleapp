@@ -20,7 +20,10 @@
                     <core-format-text [text]="order.coursename" [wsNotFiltered]="true" />
                 </h2>
 
-                <core-alert-card [type]="stateType" [message]="order.message" />
+                @let result = paymentResult;
+                @let resultTitle = result === 'success' ? ('addon.irclassorders.paymentsuccessful' | translate)
+                    : result === 'failed' ? ('addon.irclassorders.paymentfailed' | translate) : '';
+                <core-alert-card [type]="stateType" [title]="resultTitle" [message]="order.message" />
 
                 <ion-card class="addon-irclassorders-card">
                     <ion-card-content>
@@ -28,39 +31,18 @@
                             <span>{{ 'addon.irclassorders.reference' | translate }}</span>
                             <span class="addon-irclassorders-mono">{{ order.reference }}</span>
                         </div>
-                        <div class="addon-irclassorders-row addon-irclassorders-meta">
-                            <span>{{ 'addon.irclassorders.orderdate' | translate }}</span>
-                            <span>{{ order.date }}</span>
-                        </div>
-                    </ion-card-content>
-                </ion-card>
-
-                <!-- Price summary, as on the website order page. -->
-                <ion-card class="addon-irclassorders-card">
-                    <ion-card-content>
-                        <h3 class="addon-irclassorders-subtitle">{{ 'addon.irclassorders.pricesummary' | translate }}</h3>
-                        <div class="addon-irclassorders-row">
-                            <span>{{ 'addon.irclassorders.listprice' | translate }}</span>
-                            <span>{{ order.summary.listprice }}</span>
-                        </div>
-                        @if (order.summary.hasdiscount) {
-                            <div class="addon-irclassorders-row">
-                                <span>{{ order.summary.discountlabel }}</span>
-                                <span>{{ order.summary.discount }}</span>
-                            </div>
-                        }
-                        @for (line of order.summary.lines; track $index) {
+                        @if (order.paymentorderid) {
                             <div class="addon-irclassorders-row addon-irclassorders-meta">
-                                <span>{{ line.label }}</span>
-                                <span>{{ line.amount }}</span>
+                                <span>{{ 'addon.irclassorders.paymentorderid' | translate }}</span>
+                                <span class="addon-irclassorders-mono">{{ order.paymentorderid }}</span>
                             </div>
                         }
-                        <div class="addon-irclassorders-row addon-irclassorders-total">
-                            <span>{{ 'addon.irclassorders.total' | translate }}</span>
-                            <span>{{ order.summary.total }}</span>
-                        </div>
-                        @if (order.summary.gstnote) {
-                            <p class="addon-irclassorders-muted">{{ order.summary.gstnote }}</p>
+                        @if (order.amount) {
+                            <div class="addon-irclassorders-row addon-irclassorders-meta">
+                                @let amountLabel = order.paymentsuccess ? 'addon.irclassorders.amountpaid' : 'addon.irclassorders.amount';
+                                <span>{{ amountLabel | translate }}</span>
+                                <span>{{ order.amount }}</span>
+                            </div>
                         }
                     </ion-card-content>
                 </ion-card>
@@ -68,11 +50,11 @@
                 @if (order.invoiceurl || order.invoicepending) {
                     <ion-card class="addon-irclassorders-card">
                         <ion-card-content>
-                            <h3 class="addon-irclassorders-subtitle">{{ 'addon.irclassorders.invoice' | translate }}</h3>
+                            <h3 class="addon-irclassorders-subtitle">{{ 'addon.irclassorders.acknowledgereceipt' | translate }}</h3>
                             @if (order.invoiceurl) {
                                 <ion-button expand="block" fill="outline" (click)="openInvoice()">
                                     <ion-icon name="fas-file-pdf" slot="start" aria-hidden="true" />
-                                    {{ 'addon.irclassorders.downloadinvoice' | translate }}
+                                    {{ 'core.download' | translate }}
                                 </ion-button>
                             } @else {
                                 <p class="addon-irclassorders-muted">{{ 'addon.irclassorders.invoicepreparing' | translate }}</p>
