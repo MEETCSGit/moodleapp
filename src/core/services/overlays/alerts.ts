@@ -36,6 +36,10 @@ import { CoreCanceledError } from '@classes/errors/cancelederror';
 import { CoreFileSizeSum } from '@services/plugin-file-delegate';
 import { CoreFile, CoreFileProvider } from '@services/file';
 import { CoreNetwork } from '@services/network';
+import {
+    coreIrclassGetRegistrationRequired,
+    coreIrclassRegistrationRequiredAlert,
+} from '@/core/irclass/registration-prerequisite';
 
 /**
  * Helper service to display alerts.
@@ -382,6 +386,13 @@ export class CoreAlertsService {
         if (CoreErrorHelper.isCanceledError(error) || CoreErrorHelper.isSilentError(error)) {
             // It's a canceled or a silent error, don't display an error.
             return null;
+        }
+
+        // IRClass: a course that needs its registration form shows the site's message and a button to the form, not
+        // the technical "You cannot execute functions in the course context" error.
+        const registration = coreIrclassGetRegistrationRequired(error);
+        if (registration) {
+            return this.show(coreIrclassRegistrationRequiredAlert(registration));
         }
 
         const message = this.getErrorMessage(error, { default: options.default });

@@ -39,6 +39,7 @@ import { CoreNavigator } from '@services/navigator';
 import { CoreRefreshContext, CORE_REFRESH_CONTEXT } from '@/core/utils/refresh-context';
 import { CoreCourseCompletion } from '@features/course/services/course-completion';
 import { CoreSites } from '@services/sites';
+import { CORE_IRCLASS_REGISTRATION_FORM_CLOSED } from '@/core/irclass/registration-prerequisite';
 import { CoreWait } from '@static/wait';
 import {
     CoreCourseModuleCompletionStatus,
@@ -88,6 +89,7 @@ export default class CoreCourseContentsPage implements OnInit, OnDestroy, CoreRe
     protected completionObserver?: CoreEventObserver;
     protected manualCompletionObserver?: CoreEventObserver;
     protected syncObserver?: CoreEventObserver;
+    protected registrationFormObserver?: CoreEventObserver;
     protected isDestroyed = false;
     protected modulesHaveCompletion = false;
     protected debouncedUpdateCachedCompletion?: () => void; // Update the cached completion after a certain time.
@@ -137,6 +139,14 @@ export default class CoreCourseContentsPage implements OnInit, OnDestroy, CoreRe
         }, 30000);
 
         this.initListeners();
+
+        // IRClass: the registration form was opened from this course (it was needed to open it): reload when it closes, so
+        // the course opens once the form is submitted.
+        this.registrationFormObserver = CoreEvents.on(CORE_IRCLASS_REGISTRATION_FORM_CLOSED, (data) => {
+            if (!data.courseId || data.courseId === this.course.id) {
+                this.showLoadingAndRefresh(false);
+            }
+        }, CoreSites.getCurrentSiteId());
 
         await this.loadData(false, true);
 
@@ -455,6 +465,7 @@ export default class CoreCourseContentsPage implements OnInit, OnDestroy, CoreRe
         this.completionObserver?.off();
         this.manualCompletionObserver?.off();
         this.syncObserver?.off();
+        this.registrationFormObserver?.off();
     }
 
     /**
