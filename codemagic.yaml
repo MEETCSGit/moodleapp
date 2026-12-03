@@ -10,9 +10,14 @@ workflows:
       node: 24.22.3
       xcode: latest
       cocoapods: default
+      # Codemagic installs the Apple Distribution certificate and the App Store provisioning profile for this bundle id,
+      # uploaded in Codemagic > Team settings > Code signing identities (the profile must use that certificate).
+      # Creating a new certificate is not possible: Apple allows 3 distribution certificates and all are in use.
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.meetcs.irclass
       groups:
-        # Provides APP_STORE_APPLE_ID (numeric Apple ID from App Store Connect > App Information)
-        # and CERTIFICATE_PRIVATE_KEY (private key of the Apple Distribution certificate).
+        # Provides APP_STORE_APPLE_ID (numeric Apple ID from App Store Connect > App Information).
         - vector_signing
       vars:
         NODE_OPTIONS: --max-old-space-size=8192
@@ -30,15 +35,8 @@ workflows:
         script: |
           NODE_ENV=production npm_config_include=dev \
             npx ionic cordova prepare ios --prod --confirm --no-interactive
-      - name: Set up keychain
-        script: keychain initialize
-      - name: Fetch signing files
-        # Finds (or creates) an Apple Distribution certificate matching CERTIFICATE_PRIVATE_KEY
-        # and an App Store provisioning profile for BUNDLE_ID that uses it.
-        script: app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-      - name: Add certificates to keychain
-        script: keychain add-certificates
       - name: Set up code signing
+        # Certificate and profile are installed by Codemagic (environment ios_signing), apply them to the project.
         script: xcode-project use-profiles
       - name: Increment build number
         script: |
