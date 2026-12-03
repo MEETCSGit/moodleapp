@@ -18,8 +18,12 @@ import {
 } from '../messages';
 import { CoreMainMenuHandler, CoreMainMenuPageNavHandlerData } from '@features/mainmenu/services/mainmenu-delegate';
 import { CoreCronHandler } from '@services/cron';
+import { CoreNetwork } from '@services/network';
+import { CorePlatform } from '@services/platform';
 import { CoreSites } from '@services/sites';
 import { CoreEvents } from '@static/events';
+import { CorePromiseUtils } from '@static/promise-utils';
+import { CoreTimeConstants } from '@/core/constants';
 import { CoreUtils } from '@static/utils';
 import {
     CorePushNotificationsNotificationBasicData,
@@ -59,8 +63,23 @@ export class AddonMessagesMainMenuHandlerService implements CoreMainMenuHandler,
     protected contactRequestsCount = 0;
     protected orMore = false;
     protected badgeCount?: number;
+    protected appInBackground = false;
 
     constructor() {
+        // IRClass: without push notifications the badge only updated every 5 minutes (cron), so a new message showed no
+        // badge for a long time. Refresh it every minute while the app is open, and as soon as it comes back to the front.
+        CorePlatform.pause.subscribe(() => {
+            this.appInBackground = true;
+        });
+        CorePlatform.resume.subscribe(() => {
+            this.appInBackground = false;
+            this.refreshCurrentSiteBadge();
+        });
+        setInterval(() => {
+            if (!this.appInBackground) {
+                this.refreshCurrentSiteBadge();
+            }
+        }, CoreTimeConstants.MILLISECONDS_MINUTE);
 
         CoreEvents.on(ADDON_MESSAGES_UNREAD_CONVERSATION_COUNTS_EVENT, (data) => {
             this.unreadCount = data.favourites + data.individual + data.group + data.self;
@@ -151,6 +170,18 @@ export class AddonMessagesMainMenuHandlerService implements CoreMainMenuHandler,
             this.updateBadge(badgeSiteId);
             this.handler.loading = false;
         });
+    }
+
+    /**
+     * IRClass: refresh the badge of the current site, when logged in, online and messaging is enabled (see execute).
+     */
+    protected refreshCurrentSiteBadge(): void {
+        const siteId = CoreSites.getCurrentSiteId();
+        if (!siteId || !CoreNetwork.isOnline()) {
+            return;
+        }
+
+        CorePromiseUtils.ignoreErrors(this.execute(siteId));
     }
 
     /**

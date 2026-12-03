@@ -36,6 +36,8 @@ import { CoreUtils } from '@static/utils';
 import { CoreNavigator } from '@services/navigator';
 import { CoreScreen } from '@services/screen';
 import { CorePlatform } from '@services/platform';
+import { CoreNetwork } from '@services/network';
+import { CoreTimeConstants } from '@/core/constants';
 import { CoreSplitViewComponent } from '@components/split-view/split-view';
 import {
     ADDON_MESSAGES_CONTACT_REQUESTS_COUNT_EVENT,
@@ -122,6 +124,8 @@ export default class AddonMessagesGroupConversationsPage implements OnInit, OnDe
     protected newMessagesObserver: CoreEventObserver;
     protected pushObserver: Subscription;
     protected appResumeSubscription: Subscription;
+    protected lastUnreadTotal?: number; // IRClass: unread conversations at the last count, to spot new messages.
+    protected listPollInterval?: number; // IRClass: reloads the list while it is on screen.
     protected readChangedObserver: CoreEventObserver;
     protected cronObserver: CoreEventObserver;
     protected openConversationObserver: CoreEventObserver;
@@ -274,6 +278,16 @@ export default class AddonMessagesGroupConversationsPage implements OnInit, OnDe
             ADDON_MESSAGES_UNREAD_CONVERSATION_COUNTS_EVENT,
             (data) => {
                 this.setCounts(data, 'unread');
+
+                // IRClass: more unread conversations than before (the badge check runs every minute): a message arrived
+                // while the list is not on screen (it reloads itself when it is), so it is ready when the tab opens.
+                // Not on the first count, nor when messages were read.
+                const unreadTotal = data.favourites + data.individual + data.group + data.self;
+                const hasNewMessages = this.lastUnreadTotal !== undefined && unreadTotal > this.lastUnreadTotal;
+                this.lastUnreadTotal = unreadTotal;
+                if (hasNewMessages && this.loaded && !this.listPollInterval) {
+                    this.refreshData(undefined, false);
+                }
             },
             this.siteId,
         );
@@ -838,7 +852,36 @@ export default class AddonMessagesGroupConversationsPage implements OnInit, OnDe
     /**
      * @inheritdoc
      */
+    /**
+     * IRClass: while the list is on screen, reload it every minute, so new messages show without a manual refresh (also
+     * a second message in a conversation that is already unread, which doesn't change the unread count).
+     */
+    ionViewDidEnter(): void {
+        this.stopListPolling();
+        this.listPollInterval = window.setInterval(() => {
+            if (this.loaded && CoreNetwork.isOnline()) {
+                this.refreshData(undefined, false);
+            }
+        }, CoreTimeConstants.MILLISECONDS_MINUTE);
+    }
+
+    /**
+     * IRClass: stop reloading the list when it is no longer on screen.
+     */
+    ionViewDidLeave(): void {
+        this.stopListPolling();
+    }
+
+    /**
+     * IRClass: stop the list reload timer.
+     */
+    protected stopListPolling(): void {
+        window.clearInterval(this.listPollInterval);
+        this.listPollInterval = undefined;
+    }
+
     ngOnDestroy(): void {
+        this.stopListPolling();
         this.newMessagesObserver?.off();
         this.appResumeSubscription?.unsubscribe();
         this.pushObserver?.unsubscribe();
