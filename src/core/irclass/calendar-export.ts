@@ -211,7 +211,14 @@ async function download(courseId?: number): Promise<void> {
         const path = CorePath.concatenatePaths(siteFolder, `irclass/${fileName}`);
         const entry = await CoreWS.downloadFile(url, path);
         localPath = CoreFile.getFileEntryURL(entry);
-        await checkIsCalendar(path);
+        const content = await readCalendar(path);
+
+        // The site export starts 5 days ago (recentupcoming). The copy holds today's and later events only, the same on
+        // Android and iOS: drop the events that ended before today 00:00 on the phone.
+        const fromToday = coreIrclassRemoveEventsBefore(content, todayStart());
+        if (fromToday !== content) {
+            await CoreFile.writeFile(path, fromToday);
+        }
     } catch (error) {
         CoreAlerts.showError(error, { default: Translate.instant('addon.calendar.irclassexporterror') });
 
@@ -241,14 +248,67 @@ async function download(courseId?: number): Promise<void> {
 }
 
 /**
- * Make sure the downloaded file is a calendar: when export is turned off or the key is wrong, the site answers with a short
- * text instead ("no export", "Invalid authentication").
+ * Read the downloaded file and make sure it is a calendar: when export is turned off or the key is wrong, the site answers
+ * with a short text instead ("no export", "Invalid authentication").
  *
  * @param path Downloaded file, relative to the app storage.
+ * @returns File content.
  */
-async function checkIsCalendar(path: string): Promise<void> {
+async function readCalendar(path: string): Promise<string> {
     const content = await CoreFile.readFile(path);
     if (typeof content !== 'string' || !content.trimStart().startsWith('BEGIN:VCALENDAR')) {
         throw new Error(Translate.instant('addon.calendar.irclassexporterror'));
     }
+
+    return content;
+}
+
+/**
+ * Start of today (00:00) on the phone's clock.
+ *
+ * @returns Date.
+ */
+function todayStart(): Date {
+    const now = new Date();
+
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/**
+ * Remove from an iCalendar file the events that ended before a time. An event without an end counts as ending when it
+ * starts; an event whose dates can't be read is kept.
+ *
+ * @param ics iCalendar file content.
+ * @param from Keep the events ending at or after this time.
+ * @returns File content without the earlier events.
+ */
+export function coreIrclassRemoveEventsBefore(ics: string, from: Date): string {
+    return ics.replace(/BEGIN:VEVENT\r?\n[\s\S]*?END:VEVENT(\r?\n)?/g, (event) => {
+        const end = icsDate(event, 'DTEND') ?? icsDate(event, 'DTSTART');
+
+        return end !== undefined && end < from.getTime() ? '' : event;
+    });
+}
+
+/**
+ * Read a date property of an iCalendar event: UTC (20261203T103000Z), local time (20261203T103000) or a whole day
+ * (20261203, local midnight).
+ *
+ * @param event Event text (BEGIN:VEVENT ... END:VEVENT).
+ * @param property DTSTART or DTEND.
+ * @returns Time in milliseconds, undefined when missing or not readable.
+ */
+function icsDate(event: string, property: 'DTSTART' | 'DTEND'): number | undefined {
+    // PROPERTY, optional parameters (;TZID=... or ;VALUE=DATE), then the date and the optional time and UTC "Z".
+    const pattern = `^${property}(?:;[^:\\r\\n]*)?:(\\d{4})(\\d{2})(\\d{2})(?:T(\\d{2})(\\d{2})(\\d{2})(Z)?)?`;
+    const match = event.match(new RegExp(pattern, 'm'));
+    if (!match) {
+        return;
+    }
+    const [year, month, day, hour, minute, second] = match.slice(1, 7).map((part) => Number(part ?? 0));
+    const time = match[7]
+        ? Date.UTC(year, month - 1, day, hour, minute, second)
+        : new Date(year, month - 1, day, hour, minute, second).getTime();
+
+    return isNaN(time) ? undefined : time;
 }
