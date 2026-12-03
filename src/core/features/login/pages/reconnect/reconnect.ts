@@ -263,7 +263,9 @@ export default class CoreLoginReconnectPage implements OnInit, OnDestroy {
         const password = this.credForm.value.password;
 
         if (!password) {
-            CoreAlerts.showError(Translate.instant('core.login.passwordrequired'));
+            // IRClass: show "Password required" under the field and focus it, instead of a popup.
+            this.credForm.controls.password.markAsDirty();
+            this.formElement()?.nativeElement.querySelector('ion-input[name="password"]')?.setFocus();
 
             return;
         }

@@ -91,8 +91,11 @@
                     autocomplete="current-password" enterkeyhint="go" required="true" [attr.aria-label]="'core.login.password' | translate">
                     <ion-input-password-toggle slot="end" showIcon="fas-eye" hideIcon="fas-eye-slash" />
                 </ion-input>
+                <core-input-errors [control]="credForm.controls.password"
+                    [errorMessages]="{ required: 'core.login.passwordrequired' }" />
             </ion-item>
-            <ion-button type="submit" expand="block" [disabled]="!credForm.valid" class="ion-margin core-login-login-button ion-text-wrap">
+            <!-- IRClass: always enabled. Tapping it with an empty password shows "Password required" (see login()). -->
+            <ion-button type="submit" expand="block" class="ion-margin core-login-login-button ion-text-wrap">
                 {{ 'core.login.loginbutton' | translate }}
             </ion-button>
 

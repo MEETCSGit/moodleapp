@@ -300,13 +300,12 @@ export default class CoreLoginCredentialsPage implements OnInit, OnDestroy {
         const username = this.credForm.value.username;
         const password = this.credForm.value.password;
 
-        if (!username) {
-            CoreAlerts.showError(Translate.instant('core.login.usernamerequired'));
-
-            return;
-        }
-        if (!password) {
-            CoreAlerts.showError(Translate.instant('core.login.passwordrequired'));
+        // IRClass: show "required" under every empty field and focus the first one, instead of a popup.
+        const emptyFields = (['username', 'password'] as const).filter((name) => !this.credForm.value[name]);
+        if (emptyFields.length) {
+            emptyFields.forEach((name) => this.credForm.controls[name].markAsDirty());
+            this.formElement()?.nativeElement.querySelector<HTMLIonInputElement>(`ion-input[name="${emptyFields[0]}"]`)
+                ?.setFocus();
 
             return;
         }
@@ -478,9 +477,12 @@ export default class CoreLoginCredentialsPage implements OnInit, OnDestroy {
 
 /**
  * Login page settings that can be customised in client.config.json (login_page_customisation).
+ * username_required, password_required: message under an empty field when tapping Log in (default "Username required",
+ * "Password required").
  * signup_mode: "website" (default, website sign up form in the in-app browser) or "app" (Moodle's in-app form).
  * signup_path: website page opened for "website" sign up (default /login/signup.php).
  */
 type CoreLoginPageTextKey = 'welcome_title' | 'welcome_subtitle' | 'username_label' | 'username_placeholder' |
-    'password_label' | 'password_placeholder' | 'forgot_password_label' | 'signup_prompt' | 'signup_label' |
+    'password_label' | 'password_placeholder' | 'username_required' | 'password_required' | 'forgot_password_label' |
+    'signup_prompt' | 'signup_label' |
     'site_url_to_show' | 'signup_mode' | 'signup_return_message' | 'signup_path';

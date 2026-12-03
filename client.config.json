@@ -55,6 +55,8 @@
     "username_placeholder" : "Enter your username or email",
     "password_label" : "Password",
     "password_placeholder" : "Enter your password",
+    "username_required" : "Username or email required",
+    "password_required" : "Password required",
     "forgot_password_label" : "Forgot password?",
     "signup_prompt" : "Don't have an account?",
     "signup_label" : "Sign up",
