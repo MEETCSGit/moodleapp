@@ -11,7 +11,7 @@
         </ion-buttons>
     </ion-toolbar>
 </ion-header>
-<ion-content class="addon-irclasscatalog" [scrollEvents]="true" (ionScroll)="onScroll($event.detail.scrollTop)">
+<ion-content class="addon-irclasscatalog">
     <ion-refresher slot="fixed" [disabled]="!loaded" (ionRefresh)="refresh($event.target)">
         <ion-refresher-content pullingText="{{ 'core.pulltorefresh' | translate }}" />
     </ion-refresher>

@@ -17,8 +17,9 @@ import { CoreNavigator } from '@services/navigator';
 import { CoreSites } from '@services/sites';
 import { CoreEvents } from '@static/events';
 import { CorePath } from '@static/path';
-import { CoreUrl } from '@static/url';
+import { CoreUrl, CoreUrlPartNames } from '@static/url';
 import { Translate } from '@singletons';
+import { CoreSite } from '@classes/sites/site';
 import { coreIrclassOpenCommercePage } from './commerce-browser';
 
 /**
@@ -87,18 +88,23 @@ export function coreIrclassGetRegistrationRequired(error: unknown): CoreIrclassR
  * Alert to show instead of the error: the site's message and a button to the form.
  *
  * @param registration Form details.
+ * @param onCancel Called on Cancel, for example to leave a course page that shows nothing without the form. The alert
+ *                 then only closes with its buttons.
  * @returns Alert header, message and buttons.
  */
 export function coreIrclassRegistrationRequiredAlert(
     registration: CoreIrclassRegistrationRequired,
-): { header: string; message: string; buttons: AlertButton[] } {
+    onCancel?: () => void,
+): { header: string; message: string; buttons: AlertButton[]; backdropDismiss: boolean } {
     return {
         header: Translate.instant('core.irclassregistrationrequired'),
         message: registration.message,
+        backdropDismiss: !onCancel,
         buttons: [
             {
                 text: Translate.instant('core.cancel'),
                 role: 'cancel',
+                handler: onCancel,
             },
             {
                 text: Translate.instant('core.irclassopenregistrationform'),
@@ -129,10 +135,38 @@ async function openRegistrationForm(courseId?: number): Promise<void> {
         : CorePath.concatenatePaths(site.getURL(), 'local/irclass_registration/my.php');
 
     const browser = await coreIrclassOpenCommercePage(url);
-    const subscription = browser.on('exit').subscribe(() => {
-        subscription.unsubscribe();
+
+    // After the form is submitted the website opens the course: close the browser instead, the app reloads and opens the
+    // course itself (#153, the learner stayed on the website course page).
+    const loadStart = browser.on('loadstart').subscribe((event) => {
+        if (event.url && isCoursePage(site, event.url, courseId)) {
+            browser.close();
+        }
+    });
+    const exit = browser.on('exit').subscribe(() => {
+        loadStart.unsubscribe();
+        exit.unsubscribe();
         CoreEvents.trigger(CORE_IRCLASS_REGISTRATION_FORM_CLOSED, { courseId }, siteId);
     });
+}
+
+/**
+ * Whether a URL is the website page of a course.
+ *
+ * @param site Site.
+ * @param url URL.
+ * @param courseId Course ID, undefined for any course.
+ * @returns Whether it is.
+ */
+function isCoursePage(site: CoreSite, url: string, courseId?: number): boolean {
+    if (!site.containsUrl(url)) {
+        return false;
+    }
+
+    const path = CoreUrl.removeUrlParts(url, [CoreUrlPartNames.Protocol, CoreUrlPartNames.Query, CoreUrlPartNames.Fragment]);
+    const pageCourseId = Number(CoreUrl.extractUrlParams(url).id);
+
+    return path.endsWith('/course/view.php') && !!pageCourseId && (!courseId || pageCourseId === courseId);
 }
 
 /**

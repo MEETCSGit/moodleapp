@@ -12,7 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Component, OnInit, viewChild } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, viewChild } from '@angular/core';
+import { CoreKeyboard } from '@static/keyboard';
 import { IonContent } from '@ionic/angular';
 import { CoreSharedModule } from '@/core/shared.module';
 import { CoreMainMenuUserButtonComponent } from '@features/mainmenu/components/user-menu-button/user-menu-button';
@@ -20,7 +21,7 @@ import { CoreCourseHelper } from '@features/course/services/course-helper';
 import { CoreNavigator } from '@services/navigator';
 import { CoreAlerts } from '@services/overlays/alerts';
 import { CoreWSError } from '@classes/errors/wserror';
-import { Translate } from '@singletons';
+import { NgZone, Translate } from '@singletons';
 import {
     AddonIrclassCatalog,
     AddonIrclassCatalogCourse,
@@ -40,7 +41,7 @@ import {
         CoreMainMenuUserButtonComponent,
     ],
 })
-export default class AddonIrclassCatalogIndexPage implements OnInit {
+export default class AddonIrclassCatalogIndexPage implements OnInit, AfterViewInit, OnDestroy {
 
     filters: AddonIrclassCatalogFilters = { q: '', category: 0, price: '', delivery: 0, page: 0 };
     options?: AddonIrclassCatalogSearchResult['filters'];
@@ -54,6 +55,9 @@ export default class AddonIrclassCatalogIndexPage implements OnInit {
 
     readonly content = viewChild(IonContent);
 
+    protected destroyed = false;
+    protected removeScrollListener?: () => void;
+
     /**
      * @inheritdoc
      */
@@ -62,6 +66,48 @@ export default class AddonIrclassCatalogIndexPage implements OnInit {
         this.filters.q = CoreNavigator.getRouteParam<string>('searchText')?.trim() ?? '';
 
         this.fetch();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    async ngAfterViewInit(): Promise<void> {
+        const scrollElement = await this.content()?.getScrollElement();
+        if (!scrollElement || this.destroyed) {
+            return;
+        }
+
+        // IRClass (#153, iOS): the scroll is watched outside Angular. Ionic's ionScroll event ran a full page update on every
+        // scroll frame (all the cards), which made scrolling stick on iOS. Angular only runs when the button changes.
+        const onScroll = (): void => {
+            // Scrolling the results closes the keyboard: with the search field still focused, iOS kept scrolling the page
+            // back to the field (the page jumped back and the scroll stuck).
+            const focused = document.activeElement;
+            if (focused instanceof HTMLElement && focused.closest('page-addon-irclasscatalog-index ion-searchbar')) {
+                focused.blur();
+                CoreKeyboard.close();
+            }
+
+            const show = scrollElement.scrollTop > 600;
+            if (show !== this.showBackToTop) {
+                NgZone.run(() => {
+                    this.showBackToTop = show;
+                });
+            }
+        };
+
+        NgZone.runOutsideAngular(() => {
+            scrollElement.addEventListener('scroll', onScroll, { passive: true });
+        });
+        this.removeScrollListener = (): void => scrollElement.removeEventListener('scroll', onScroll);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    ngOnDestroy(): void {
+        this.destroyed = true;
+        this.removeScrollListener?.();
     }
 
     /**
@@ -125,6 +171,13 @@ export default class AddonIrclassCatalogIndexPage implements OnInit {
      * @param text Keyword.
      */
     async search(text: string): Promise<void> {
+        // Close the keyboard so the results are visible (and iOS stops keeping the search field in view).
+        const focused = document.activeElement;
+        if (focused instanceof HTMLElement) {
+            focused.blur();
+        }
+        CoreKeyboard.close();
+
         this.filters.q = text;
         this.loaded = false;
         await this.fetch();
@@ -183,18 +236,6 @@ export default class AddonIrclassCatalogIndexPage implements OnInit {
         this.showFilters = false;
         this.loaded = false;
         await this.fetch();
-    }
-
-    /**
-     * Page scrolled: show the back to top button once the learner is past the first courses.
-     *
-     * @param scrollTop Scroll position in pixels.
-     */
-    onScroll(scrollTop: number): void {
-        const show = scrollTop > 600;
-        if (show !== this.showBackToTop) {
-            this.showBackToTop = show;
-        }
     }
 
     /**

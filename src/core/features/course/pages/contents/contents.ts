@@ -39,7 +39,11 @@ import { CoreNavigator } from '@services/navigator';
 import { CoreRefreshContext, CORE_REFRESH_CONTEXT } from '@/core/utils/refresh-context';
 import { CoreCourseCompletion } from '@features/course/services/course-completion';
 import { CoreSites } from '@services/sites';
-import { CORE_IRCLASS_REGISTRATION_FORM_CLOSED } from '@/core/irclass/registration-prerequisite';
+import {
+    CORE_IRCLASS_REGISTRATION_FORM_CLOSED,
+    coreIrclassGetRegistrationRequired,
+    coreIrclassRegistrationRequiredAlert,
+} from '@/core/irclass/registration-prerequisite';
 import { coreIrclassCheckRegistrationForm } from '@/core/irclass/registration-check';
 import { CoreWait } from '@static/wait';
 import {
@@ -232,6 +236,15 @@ export default class CoreCourseContentsPage implements OnInit, OnDestroy, CoreRe
                 this.loadCourseFormatOptions(),
             ]);
         } catch (error) {
+            const registration = coreIrclassGetRegistrationRequired(error);
+            if (registration && !this.sections) {
+                // IRClass (#153): the course shows nothing until the form is submitted, so Cancel leaves the course instead
+                // of staying on a blank page.
+                CoreAlerts.show(coreIrclassRegistrationRequiredAlert(registration, () => CoreNavigator.back()));
+
+                return;
+            }
+
             CoreAlerts.showError(error, { default: Translate.instant('core.course.couldnotloadsectioncontent') });
         }
     }
