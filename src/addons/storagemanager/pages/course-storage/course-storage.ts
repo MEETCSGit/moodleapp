@@ -563,7 +563,8 @@ export default class AddonStorageManagerCourseStoragePage implements OnInit, OnD
         });
 
         try {
-            await CoreCoursePrefetch.confirmDownloadSizeSection(this.courseId, [section]);
+            // Vector: the client wants a confirmation before every download, whatever its size.
+            await CoreCoursePrefetch.confirmDownloadSizeSection(this.courseId, [section], true);
 
             try {
                 await CoreCoursePrefetch.prefetchSections([section], this.courseId);

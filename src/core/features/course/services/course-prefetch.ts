@@ -1047,8 +1047,8 @@ export class CoreCoursePrefetchService {
         courseId: number,
         refresh?: boolean,
     ): Promise<void> {
-        // Show confirmation if needed.
-        await CoreAlerts.confirmDownloadSize(size);
+        // Vector: the client wants a confirmation before every download, whatever its size.
+        await CoreAlerts.confirmDownloadSize(size, { alwaysConfirm: true });
 
         // Invalidate content if refreshing and download the data.
         if (refresh) {

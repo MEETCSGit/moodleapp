@@ -308,7 +308,8 @@ export class CoreCourseModuleSummaryComponent implements OnInit, OnDestroy {
             // We need to call getDownloadSize, the package might have been updated.
             const size = await CoreCourseModulePrefetchDelegate.getModuleDownloadSize(this.module, this.courseId, true);
 
-            await CoreAlerts.confirmDownloadSize(size);
+            // Vector: the client wants a confirmation before every download, whatever its size.
+            await CoreAlerts.confirmDownloadSize(size, { alwaysConfirm: true });
 
             await CoreCourseModulePrefetchDelegate.prefetchModule(this.module, this.courseId, true);
 

@@ -237,12 +237,11 @@ export class CoreFileComponent implements OnInit, OnDestroy {
             }
         } else {
             try {
-                // File doesn't need to be opened (it's a prefetch). Show confirm modal if file size is defined and it's big.
+                // File doesn't need to be opened (it's a prefetch, the download button).
+                // Vector: the client wants a confirmation before every download, whatever its size (also when unknown).
                 const size = await CorePluginFileDelegate.getFileSize(this.file, this.siteId);
 
-                if (size) {
-                    await CoreAlerts.confirmDownloadSize({ size: size, total: true });
-                }
+                await CoreAlerts.confirmDownloadSize({ size: size || 0, total: !!size }, { alwaysConfirm: true });
 
                 // User confirmed, add the file to queue.
                 // @todo Is the invalidate really needed?
