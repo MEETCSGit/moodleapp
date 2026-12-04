@@ -28,6 +28,30 @@
                     }
                 </h2>
             }
+            <!-- Vector: activities and progress of the section. -->
+            @if (collapsible) {
+                @let stats = activityStats;
+                <p class="core-course-section-stats" [class.core-course-section-empty]="!stats.total"
+                    [class.core-course-section-alldone]="stats.tracked && stats.done === stats.tracked">
+                    @if (!stats.total) {
+                        {{ 'core.course.vectornoactivities' | translate }}
+                    } @else if (stats.tracked && stats.done === stats.tracked) {
+                        <ion-icon name="fas-check" aria-hidden="true" />
+                        {{ 'core.course.vectoralldone' | translate }}
+                    } @else {
+                        @if (stats.total === 1) {
+                            {{ 'core.course.vectoractivityone' | translate }}
+                        } @else {
+                            {{ 'core.course.vectoractivities' | translate: { $a: stats.total } }}
+                        }
+                        @if (stats.tracked) {
+                            <span aria-hidden="true">·</span>
+                            <span class="core-course-section-minibar" aria-hidden="true"><i [style.width.%]="stats.percent"></i></span>
+                            {{ 'core.course.vectordoneof' | translate: { done: stats.done, total: stats.tracked } }}
+                        }
+                    }
+                </p>
+            }
             @if (section.visible === 0 && section.uservisible !== false) {
                 <div>
                     <ion-badge color="secondary" class="ion-text-wrap">

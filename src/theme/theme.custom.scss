@@ -22,11 +22,13 @@
 
 /*
  * Vector brand (see Vector LMS Brand Guidelines).
- * Neutral surfaces, Pansy Purple (#78184A) only as a fine accent, Playfair Display for titles,
- * Roboto Light for interface and body copy.
+ * Neutral surfaces, Pansy Purple (#78184A) only as a fine accent. One font everywhere: Roboto, on Android and iOS
+ * (Light for body copy, Medium for titles), so every page looks the same.
  */
 @import "client-theme";
 
+// All the Roboto weights the app uses are bundled: a weight that is not bundled is replaced by the nearest one (Regular
+// text showed as Medium) or drawn as a fake bold, which made pages look like they used different fonts.
 @font-face {
     font-family: "Roboto";
     font-style: normal;
@@ -38,24 +40,35 @@
 @font-face {
     font-family: "Roboto";
     font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/assets/fonts/vector/roboto-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Roboto";
+    font-style: normal;
     font-weight: 500;
     font-display: swap;
     src: url("/assets/fonts/vector/roboto-latin-500-normal.woff2") format("woff2");
 }
 
 @font-face {
-    font-family: "Playfair Display";
+    font-family: "Roboto";
     font-style: normal;
-    font-weight: 500;
+    font-weight: 700;
     font-display: swap;
-    src: url("/assets/fonts/vector/playfair-display-latin-500-normal.woff2") format("woff2");
+    src: url("/assets/fonts/vector/roboto-latin-700-normal.woff2") format("woff2");
 }
 
-:root {
+// html.ios and html.md: Ionic sets its own default font per platform with these selectors, which win over :root. On iOS
+// that was the Apple system font, so iOS did not show Roboto at all.
+:root,
+html.ios,
+html.md {
     --ion-default-font: "Roboto", "Helvetica Neue", Arial, sans-serif;
-    --ion-font-family: var(--ion-default-font), serif;
+    --ion-font-family: var(--ion-default-font);
     --mdl-typography-body-fontWeight: 300;
-    --core-heading-font-family: "Playfair Display", Georgia, serif;
 }
 
 body {
@@ -72,7 +85,6 @@ h2,
 h3,
 ion-title,
 .core-logo-sitename {
-    font-family: var(--core-heading-font-family);
     font-weight: 500;
 }
 
@@ -114,4 +126,245 @@ img[src*="assets/img/files/video.svg"],
 img[src*="/f/video"] {
     content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23111' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='11'/%3E%3Cpath d='M13.2 11.6 21.4 16l-8.2 4.4Z'/%3E%3C/svg%3E") !important;
     filter: none !important;
+}
+
+// In the course page icon, the video icon gets the same colour as the other content icons (Files, Pages).
+core-mod-icon.colorize.version_current:not(.branded) img[src*="assets/img/files/video.svg"],
+core-mod-icon.colorize.version_current:not(.branded) img[src*="/f/video"] {
+    filter: var(--activitycontent) !important;
+}
+
+/*
+ * Vector: course page (client request). Each section is its own white card ("island") on a light grey page. Only the
+ * open section is accented: a thin purple line on the left and a Roboto Medium title; everything else is Roboto Light.
+ * Each section header shows its activities and progress ("2 of 3 done" with a small bar, "All done", "No activities yet").
+ * Activities: the same coloured icons (no tiles); a small grey type label above the name (with the file
+ * type and size for files); "To do" / "Done" pills on the right; deadlines in the next 2 days in red.
+ */
+:root {
+    --vector-course-page-background: #f3f3f5;
+    --vector-course-card-background: #ffffff;
+    --vector-course-line: #f0f0f3;
+    --vector-course-pill-background: #f1f1f4;
+    --vector-course-text: #1d1d22;
+    --vector-course-muted: #6b6b76;
+    --vector-course-faint: #8a8a94;
+    --vector-course-accent: #78184A;
+    --vector-course-done: #2e7d4f;
+    --vector-course-done-background: #e7f4ec;
+    --vector-course-soon: #b3261e;
+}
+
+page-core-course-contents ion-content {
+    --background: var(--vector-course-page-background);
+}
+
+core-course-section.collapsible {
+    // The section card.
+    // !important: the section component styles (more specific) set their own border and header background.
+    > .core-course-module-list-wrapper {
+        margin: 10px 14px !important;
+        width: calc(100% - 28px) !important;
+        border: 0 !important;
+        border-inline-start: 2px solid transparent !important;
+        border-radius: 16px !important;
+        overflow: hidden;
+        background: var(--vector-course-card-background);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+        transition: border-color 150ms ease-in-out;
+
+        > ion-item.course-section.divider {
+            --background: transparent !important;
+            --min-height: 64px;
+            --border-width: 0;
+            --inner-border-width: 0;
+            --padding-start: 12px;
+
+            h2,
+            h2 core-format-text {
+                font-size: 1.0625rem;
+                font-weight: 300;
+                color: var(--vector-course-text);
+            }
+        }
+
+        // Chevron in a small round grey button.
+        // !important: the accordion styles (src/theme/components/ion-accordion.scss) set a bigger icon and padding.
+        .ion-accordion-toggle-icon {
+            // ion-icon forces content-box sizing: 14px icon + 8px padding each side = a 30px circle.
+            width: 14px !important;
+            height: 14px !important;
+            padding: 8px !important;
+            border-radius: 50%;
+            background: var(--vector-course-pill-background) !important;
+            color: var(--vector-course-muted);
+            font-size: 14px !important;
+        }
+    }
+
+    // The open section: thin purple line on the left, Roboto Medium title, purple chevron. The header stays white.
+    > ion-accordion.accordion-expanded,
+    > ion-accordion.accordion-expanding {
+        border-inline-start-color: var(--vector-course-accent) !important;
+
+        > ion-item.course-section.divider {
+            border-bottom: 1px solid var(--vector-course-line);
+
+            h2,
+            h2 core-format-text {
+                font-weight: 500;
+            }
+        }
+
+        .ion-accordion-toggle-icon {
+            background: rgb(120 24 74 / 12%) !important;
+            color: var(--vector-course-accent);
+        }
+    }
+
+    // A section without activities: grey title.
+    ion-item.course-section:has(.core-course-section-empty) h2 core-format-text {
+        color: var(--vector-course-faint);
+    }
+}
+
+// Section header line: "3 activities · ▬ 2 of 3 done", "✓ All done" or "No activities yet".
+.core-course-section-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 3px 0 0 !important;
+    color: var(--vector-course-muted) !important;
+    font-size: 0.78rem !important;
+    font-weight: 300;
+
+    ion-icon {
+        font-size: 0.75rem;
+    }
+
+    &.core-course-section-alldone {
+        color: var(--vector-course-done) !important;
+    }
+
+    &.core-course-section-empty {
+        color: var(--vector-course-faint) !important;
+    }
+}
+
+.core-course-section-minibar {
+    display: inline-block;
+    width: 46px;
+    height: 4px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #ececf0;
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        background: var(--vector-course-accent);
+    }
+}
+
+// Activities inside a section card.
+core-course-section core-course-module {
+    .activity-card {
+        border-bottom-color: var(--vector-course-line);
+    }
+
+    .activity-title .item-heading,
+    .activity-title .item-heading core-format-text {
+        font-weight: 300;
+        color: var(--vector-course-text);
+    }
+
+    // "PAGE", "FILE · PDF · 1.2 MB", "QUIZ".
+    .core-course-module-type {
+        margin: 0 0 2px;
+        color: var(--vector-course-faint);
+        font-size: 0.66rem;
+        font-weight: 400;
+        letter-spacing: 0.07em;
+        line-height: 1.3;
+        text-transform: uppercase;
+    }
+
+    // Dates: small grey text, a deadline in the next 2 days in red.
+    .activity-dates {
+        font-size: 0.75rem;
+        color: var(--vector-course-muted);
+
+        .core-course-module-date-soon {
+            color: var(--vector-course-soon);
+            font-weight: 400;
+        }
+    }
+
+    // Completion status as a small pill on the right of the activity, also on phones (instead of a row below the name).
+    .core-module-buttons core-course-module-completion {
+        display: block !important;
+    }
+
+    // The pill keeps its full width ("Mark as done" was cut); a long activity name wraps instead.
+    .core-module-buttons {
+        flex-shrink: 0;
+    }
+
+    .activity-title {
+        min-width: 0;
+    }
+
+    core-course-module-completion.activity-extra {
+        display: none !important;
+    }
+
+    core-course-module-completion ion-button.chip {
+        --border-width: 0 !important;
+        --border-radius: 999px;
+        --padding-start: 10px;
+        --padding-end: 10px;
+        height: 28px;
+        max-width: none;
+        overflow: visible;
+        font-size: 0.75rem !important;
+        font-weight: 300 !important;
+        text-transform: none;
+
+        // "To do", "Mark as done", "Completion": grey pill.
+        &:not(.completion_complete) {
+            --background: var(--vector-course-pill-background) !important;
+            --color: #4a4a55 !important;
+        }
+
+        &.completion_incomplete::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            margin-inline-end: 6px;
+            border-radius: 50%;
+            background: currentcolor;
+            opacity: 0.6;
+        }
+
+        // "Done": pale green pill. The button uses the success colour, so its colour variables are replaced.
+        &.completion_complete {
+            --ion-color-base: var(--vector-course-done-background) !important;
+            --ion-color-contrast: var(--vector-course-done) !important;
+            --ion-color-tint: var(--vector-course-done-background) !important;
+            --ion-color-shade: var(--vector-course-done) !important;
+        }
+    }
+}
+
+// Manage downloads pages: the "All data" and "Downloaded courses" headings were bigger than the page title. Same size as
+// the other section headings in the settings pages.
+page-addon-storagemanager-courses-storage,
+page-addon-storagemanager-course-storage {
+    ion-content h2 {
+        font-size: 1.0625rem;
+        font-weight: 500;
+        margin: 20px 0 4px;
+    }
 }

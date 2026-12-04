@@ -17,6 +17,7 @@ import {
     OnInit,
 } from '@angular/core';
 import {
+    CoreCourseModuleData,
     CoreCourseSection,
 } from '@features/course/services/course-helper';
 import { CoreSharedModule } from '@/core/shared.module';
@@ -62,6 +63,44 @@ export class CoreCourseSectionComponent implements OnInit {
         this.highlightedName = this.section.highlighted && this.highlightedName === undefined
             ? CoreCourseFormatDelegate.getSectionHightlightedName(this.course)
             : undefined;
+    }
+
+    /**
+     * Vector: activities of the section (also in its subsections) for the header line: "3 activities", "2 of 3 done" (with
+     * a small bar) or "All done". Only activities with completion tracking for the learner count for "done".
+     *
+     * @returns Number of activities, tracked activities, completed tracked activities and the done percentage.
+     */
+    get activityStats(): { total: number; tracked: number; done: number; percent: number } {
+        const modules = this.getSectionModules(this.section);
+        const tracked = modules.filter((module) =>
+            !!module.completiondata?.tracking && module.completiondata.istrackeduser !== false);
+        const done = tracked.filter((module) =>
+            module.completiondata?.state === CoreCourseModuleCompletionStatus.COMPLETION_COMPLETE ||
+            module.completiondata?.state === CoreCourseModuleCompletionStatus.COMPLETION_COMPLETE_PASS).length;
+
+        return {
+            total: modules.length,
+            tracked: tracked.length,
+            done,
+            percent: tracked.length ? Math.round(done / tracked.length * 100) : 0,
+        };
+    }
+
+    /**
+     * Vector: activities shown on the course page in a section and its subsections.
+     *
+     * @param section Section.
+     * @returns Activities.
+     */
+    protected getSectionModules(section: CoreCourseSection): CoreCourseModuleData[] {
+        return (section.contents ?? []).flatMap((item) => {
+            if (!this.isModule(item)) {
+                return this.getSectionModules(item);
+            }
+
+            return item.visibleoncoursepage !== 0 ? [item] : [];
+        });
     }
 
 }

@@ -27,7 +27,7 @@ import {
     CoreCourseModulePrefetchDelegate,
     CoreCourseModulePrefetchHandler,
 } from '@features/course/services/module-prefetch-delegate';
-import { CoreConstants, DownloadStatus } from '@/core/constants';
+import { CoreConstants, CoreTimeConstants, DownloadStatus } from '@/core/constants';
 import { CoreEventObserver, CoreEvents } from '@static/events';
 import { toBoolean } from '@/core/transforms/boolean';
 import { CoreRemindersDateComponent } from '../../../reminders/components/date/date';
@@ -36,6 +36,9 @@ import { CoreCourseModuleCompletionLegacyComponent } from '../module-completion-
 import { CoreSharedModule } from '@/core/shared.module';
 import { CoreCourseModuleHelper } from '@features/course/services/course-module-helper';
 import { CoreCourseDownloadStatusIcon } from '@features/course/constants';
+import { CoreMimetype } from '@static/mimetype';
+import { CoreText } from '@static/text';
+import { CoreTime } from '@static/time';
 
 /**
  * Component to display a module entry in a list of modules.
@@ -74,6 +77,7 @@ export class CoreCourseModuleComponent implements OnInit, OnDestroy {
     @Output() completionChanged = new EventEmitter<CoreCourseModuleCompletionData>(); // Notify when module completion changes.
 
     modNameTranslated = '';
+    typeLabel = ''; // Vector: type shown above the name (with file type and size for files).
     hasCompletion = false; // Whether activity has completion to be shown.
     showManualCompletion = false; // Whether to show manual completion when completion conditions are disabled.
     moduleHasView = true;
@@ -97,6 +101,7 @@ export class CoreCourseModuleComponent implements OnInit, OnDestroy {
             this.indented = false;
         }
         this.modNameTranslated = CoreCourseModuleHelper.translateModuleName(this.module.modname, this.module.modplural);
+        this.typeLabel = this.getTypeLabel();
         if (this.showCompletion) {
             this.showLegacyCompletion = this.showLegacyCompletion ??
                 CoreConstants.CONFIG.uselegacycompletion ??
@@ -217,6 +222,38 @@ export class CoreCourseModuleComponent implements OnInit, OnDestroy {
     ngOnDestroy(): void {
         this.module.handlerData?.onDestroy?.();
         this.moduleStatusObserver?.off();
+    }
+
+    /**
+     * Vector: activity type shown above the name. Files also show their type and size ("File · PDF · 2.4 MB"), instead
+     * of the separate box the site details used to take below the name.
+     *
+     * @returns Label.
+     */
+    protected getTypeLabel(): string {
+        const info = this.module.modname === 'resource' ? this.module.contentsinfo : undefined;
+        if (!info) {
+            return this.modNameTranslated;
+        }
+
+        const extension = info.mimetypes?.[0] ? CoreMimetype.getExtension(info.mimetypes[0]) : undefined;
+        const size = info.filessize > 0 ? CoreText.bytesToSize(info.filessize, 1) : undefined;
+
+        return [this.modNameTranslated, extension?.toUpperCase(), size].filter((part) => !!part).join(' · ');
+    }
+
+    /**
+     * Vector: whether a date is a deadline (due, close, cut-off) in the next 2 days, shown in red.
+     *
+     * @param date Activity date.
+     * @param date.dataid Date type.
+     * @param date.timestamp Date timestamp (seconds).
+     * @returns Whether it is.
+     */
+    isDeadlineSoon(date: { dataid?: string; timestamp: number }): boolean {
+        const secondsLeft = date.timestamp - CoreTime.timestamp();
+
+        return /due|close|cutoff/i.test(date.dataid ?? '') && secondsLeft > 0 && secondsLeft < 2 * CoreTimeConstants.SECONDS_DAY;
     }
 
 }

@@ -58,6 +58,7 @@ import {
     CORE_COURSE_EXPANDED_SECTIONS_PREFIX,
     CORE_COURSE_SELECT_TAB,
     CORE_COURSE_STEALTH_MODULES_SECTION_ID,
+    CoreCourseModuleCompletionStatus,
 } from '@features/course/constants';
 import { toBoolean } from '@/core/transforms/boolean';
 import { CoreInfiniteLoadingComponent } from '@components/infinite-loading/infinite-loading';
@@ -757,6 +758,26 @@ export class CoreCourseFormatComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     /**
+     * Vector: section to open the first time the course is opened: the first one with an activity still to do (completion
+     * tracked for the learner), else the first one with activities, else the first one.
+     *
+     * @returns Section, undefined when there are no sections.
+     */
+    protected getFirstSectionToOpen(): CoreCourseSectionToDisplay | undefined {
+        const sections = this.sections.filter((section) => section.id > 0);
+        const modulesOf = (section: CoreCourseSection): CoreCourseModuleData[] => (section.contents ?? []).flatMap((item) =>
+            sectionContentIsModule(item) ? (item.visibleoncoursepage !== 0 ? [item] : []) : modulesOf(item));
+        const isToDo = (module: CoreCourseModuleData): boolean => !!module.completiondata?.tracking &&
+            module.completiondata.istrackeduser !== false &&
+            module.completiondata.state !== CoreCourseModuleCompletionStatus.COMPLETION_COMPLETE &&
+            module.completiondata.state !== CoreCourseModuleCompletionStatus.COMPLETION_COMPLETE_PASS;
+
+        return sections.find((section) => modulesOf(section).some(isToDo)) ??
+            sections.find((section) => modulesOf(section).length > 0) ??
+            sections[0];
+    }
+
+    /**
      * Initializes the expanded sections for the course.
      */
     protected async initializeExpandedSections(): Promise<void> {
@@ -767,10 +788,14 @@ export class CoreCourseFormatComponent implements OnInit, OnChanges, OnDestroy {
         if (expandedSections === undefined) {
             this.accordionMultipleValue = [];
 
-            // Expand all sections if not defined.
+            // Vector: the first time, open one section only (the first one with an activity still to do, else the first one
+            // with activities), so the open section stands out. Its subsections are open too.
+            const openSection = this.getFirstSectionToOpen();
             CoreCourseHelper.flattenSections(this.sections).forEach((section) => {
-                section.expanded = true;
-                this.accordionMultipleValue.push(section.id.toString());
+                section.expanded = !!openSection && (section.id === openSection.id || !!section.component);
+                if (section.expanded) {
+                    this.accordionMultipleValue.push(section.id.toString());
+                }
             });
 
             return;

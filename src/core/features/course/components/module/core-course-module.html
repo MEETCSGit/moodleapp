@@ -13,6 +13,10 @@
                                 [fallbackTranslation]="module.modplural" [purpose]="module.purpose" [isBranded]="module.branded" />
                         }
                         <div class="activity-title">
+                            <!-- Vector: activity type (LESSON, QUIZ, FILE · PDF · 2.4 MB) above the name. -->
+                            @if (typeLabel) {
+                                <p class="core-course-module-type" aria-hidden="true">{{ typeLabel }}</p>
+                            }
                             <p class="item-heading" [class.item-dimmed]="module.visible === 0 || module.uservisible === false">
                                 @if (module.handlerData.action && module.uservisible) {
                                     <span (ariaButtonClick)="moduleClicked($event)">
@@ -86,7 +90,8 @@
                     @if (showActivityDates && module.dates?.length) {
                         <div class="activity-dates activity-extra">
                             <core-reminders-date *ngFor="let date of module.dates" [type]="date.dataid" [label]="date.label"
-                                [time]="date.timestamp" [relativeTo]="date.relativeto" />
+                                [time]="date.timestamp" [relativeTo]="date.relativeto"
+                                [class.core-course-module-date-soon]="isDeadlineSoon(date)" />
                         </div>
                     }
 
@@ -118,7 +123,8 @@
                         </div>
                     }
 
-                    @if (showExtra && module.handlerData.extraBadge) {
+                    <!-- Vector: no box for files, their type and size are in the type label. -->
+                    @if (showExtra && module.handlerData.extraBadge && module.modname !== 'resource') {
                         <div class="ion-text-wrap activity-extrabadges activity-extra" [innerHTML]="module.handlerData.extraBadge"></div>
                     }
                 </ion-label>
