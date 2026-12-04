@@ -8,7 +8,7 @@ workflows:
       app_store_connect: meetcs_app_store_connect
     environment:
       node: 24.22.3
-      xcode: latest
+      xcode: 26.6 # Pinned: "latest" moved to Xcode 27, the Vector app builds with Xcode 26.
       cocoapods: default
       # Codemagic installs the Apple Distribution certificate and the App Store provisioning profile for this bundle id,
       # uploaded in Codemagic > Team settings > Code signing identities (the profile must use that certificate).
@@ -35,6 +35,15 @@ workflows:
         script: |
           NODE_ENV=production npm_config_include=dev \
             npx ionic cordova prepare ios --prod --confirm --no-interactive
+      - name: Patch plugins for Xcode 26
+        script: |
+          # Xcode 26 rejects the private header <netinet6/in6.h> used by the advanced-http plugin.
+          # The same definitions are in the public <netinet/in.h>.
+          grep -rl "netinet6/in6.h" platforms/ios/App/Plugins | xargs perl -pi -e 's#<netinet6/in6.h>#<netinet/in.h>#g'
+          # The push plugin hard-codes "Moodle-Swift.h"; the header is named after the app.
+          MODULE=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' config.xml | head -1 | sed 's/[^A-Za-z0-9_]/_/g')
+          echo "Swift module name: $MODULE"
+          grep -rl "Moodle-Swift.h" platforms/ios/App/Plugins | MODULE="$MODULE" xargs perl -pi -e 's|#import "Moodle-Swift\.h"|#if __has_include("App-Swift.h")\n#import "App-Swift.h"\n#else\n#import "$ENV{MODULE}-Swift.h"\n#endif|'
       - name: Set up code signing
         # Certificate and profile are installed by Codemagic (environment ios_signing), apply them to the project.
         script: xcode-project use-profiles
