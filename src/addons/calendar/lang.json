@@ -44,6 +44,7 @@
     "irclassexporterror": "Your calendar could not be exported. Please try again later.",
     "irclassstoragepermission": "Allow storage access to save the calendar in Downloads.",
     "irclasssubscribe": "Subscribe",
+    "irclasssubscribedandroid": "Google Calendar can take a few hours to show the events of a new subscription. If they still do not show, open Google Calendar, go to Settings, tap the new calendar and turn on Sync. To add the events now, use Download (.ics).",
     "irclasstypesnotapplied": "Event type filters do not apply: all event types of your calendar are included.",
     "irclasstypesnotappliedcourse": "Event type filters do not apply: all event types of this course and the site events are included.",
     "mon": "Mon",

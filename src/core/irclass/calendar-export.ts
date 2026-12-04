@@ -118,8 +118,10 @@ async function getExportUrl(courseId?: number): Promise<string> {
         authtoken: result.token,
         // eslint-disable-next-line @typescript-eslint/naming-convention
         preset_what: 'all',
+        // The site export range (Site administration > Appearance > Calendar: days to look back and ahead for export, 5 days
+        // back and 365 ahead by default). "recentupcoming" was always 5 days back and only 60 days ahead (#155, #156).
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        preset_time: 'recentupcoming',
+        preset_time: 'custom',
         // The site keeps only this course and the site events (as the course calendar shows).
         course: courseId,
     });
@@ -158,6 +160,13 @@ async function subscribe(courseId?: number): Promise<void> {
         try {
             // Any calendar app that can subscribe (Android shows a chooser when there are several).
             await WebIntent.startActivity({ action: WebIntent.ACTION_VIEW, url: webcalUrl });
+
+            // Shown when the learner comes back. Google Calendar fetches a new subscription on its own schedule (it can take
+            // hours), and its Android app may not sync a calendar added by address until Sync is turned on (#155).
+            CoreAlerts.show({
+                header: Translate.instant('addon.calendar.irclasssubscribe'),
+                message: Translate.instant('addon.calendar.irclasssubscribedandroid'),
+            });
 
             return;
         } catch {

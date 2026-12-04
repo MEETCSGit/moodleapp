@@ -150,6 +150,7 @@
   "addon.calendar.irclassexporterror": "local_moodlemobileapp",
   "addon.calendar.irclassstoragepermission": "local_moodlemobileapp",
   "addon.calendar.irclasssubscribe": "local_moodlemobileapp",
+  "addon.calendar.irclasssubscribedandroid": "local_moodlemobileapp",
   "addon.calendar.irclasstypesnotapplied": "local_moodlemobileapp",
   "addon.calendar.irclasstypesnotappliedcourse": "local_moodlemobileapp",
   "addon.calendar.mon": "calendar",
