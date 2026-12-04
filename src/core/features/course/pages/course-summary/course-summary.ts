@@ -51,6 +51,7 @@ import { AddonIrclassCatalog } from '@addons/irclasscatalog/services/irclasscata
 import { AddonIrclassOrders } from '@addons/irclassorders/services/irclassorders';
 import { ADDON_IRCLASS_ORDERS_PAGE_NAME } from '@addons/irclassorders/constants';
 import { coreIrclassOpenCommercePage } from '@/core/irclass/commerce-browser';
+import { coreIrclassCheckRegistrationForm } from '@/core/irclass/registration-check';
 
 /**
  * Page that shows the summary of a course including buttons to enrol and other available options.
@@ -224,9 +225,16 @@ export default class CoreCourseSummaryPage implements OnInit, OnDestroy {
                 this.course = await CoreCourses.getUserCourse(this.courseId);
                 this.isEnrolled = true;
             } catch {
-                // The user is not enrolled in the course. Use getCourses to see if it's an admin/manager and can see the course.
-                this.isEnrolled = false;
-                this.course = await CoreCourses.getCourse(this.courseId);
+                // IRClass (#153): the enrolled course list leaves out the courses waiting for the learner's registration
+                // form. Such a course is the learner's (bought): show "Open course", which asks for the form, never "Buy".
+                this.isEnrolled = !!(await coreIrclassCheckRegistrationForm(this.courseId));
+
+                if (this.isEnrolled) {
+                    this.course = await CorePromiseUtils.ignoreErrors(CoreCourses.getCourse(this.courseId), this.course);
+                } else {
+                    // The user is not enrolled in the course. Use getCourses to see if it's an admin/manager and can see it.
+                    this.course = await CoreCourses.getCourse(this.courseId);
+                }
             }
 
             // Success retrieving the course, we can assume the user has permissions to view it.

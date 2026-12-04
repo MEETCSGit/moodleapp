@@ -40,6 +40,7 @@ import { CoreRefreshContext, CORE_REFRESH_CONTEXT } from '@/core/utils/refresh-c
 import { CoreCourseCompletion } from '@features/course/services/course-completion';
 import { CoreSites } from '@services/sites';
 import { CORE_IRCLASS_REGISTRATION_FORM_CLOSED } from '@/core/irclass/registration-prerequisite';
+import { coreIrclassCheckRegistrationForm } from '@/core/irclass/registration-check';
 import { CoreWait } from '@static/wait';
 import {
     CoreCourseModuleCompletionStatus,
@@ -236,12 +237,30 @@ export default class CoreCourseContentsPage implements OnInit, OnDestroy, CoreRe
     }
 
     /**
+     * IRClass (#153): check with the site that the course opens, before showing it. The course contents are cached for a
+     * long time, so a course opened before a registration form was mapped to it opened from the cache without asking the
+     * site, and the form message only came on the other course pages (participants...).
+     *
+     * @returns Promise resolved when the course opens, rejected with the site error (form message) when the form is needed.
+     */
+    protected async checkRegistrationForm(): Promise<void> {
+        const formError = await coreIrclassCheckRegistrationForm(this.course.id);
+        if (formError) {
+            throw formError;
+        }
+    }
+
+    /**
      * Load course sections.
      *
      * @param refresh If it's refreshing content.
      * @returns Promise resolved when done.
      */
     protected async loadSections(refresh?: boolean): Promise<void> {
+        if (!refresh) {
+            await this.checkRegistrationForm();
+        }
+
         // Get all the sections.
         const sections = await CoreCourse.getSections(this.course.id, false, true);
         let modules: CoreCourseModuleData[] | undefined;

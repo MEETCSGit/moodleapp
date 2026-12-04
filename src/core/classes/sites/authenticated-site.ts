@@ -777,6 +777,10 @@ export class CoreAuthenticatedSite extends CoreUnauthenticatedSite {
                 }
 
                 throw new CoreWSError(error);
+            } else if (CoreAuthenticatedSite.isIrclassRegistrationFormError(error)) {
+                // IRClass (#153): a registration form is needed to open the course. Show it, never the content cached
+                // before the form was mapped to the course (emergency cache).
+                throw new CoreWSError(error);
             } else if (preSets.cacheErrors && preSets.cacheErrors.includes(error.errorcode)) {
                 // Save the error instead of deleting the cache entry so the same content is displayed in offline.
                 this.saveToCache(method, data, error, preSets);
@@ -1589,6 +1593,23 @@ export class CoreAuthenticatedSite extends CoreUnauthenticatedSite {
         }
 
         return MOODLE_RELEASES[releases[position + 1]];
+    }
+
+    /**
+     * IRClass: whether a web service error means a registration form is needed to open a course (local_irclass_registration),
+     * see registration-prerequisite.ts. Checked here without that file, which uses the services built on the sites.
+     *
+     * @param error Web service error.
+     * @param error.errorcode Error code.
+     * @param error.message Error message.
+     * @returns Whether it is the registration form error.
+     */
+    protected static isIrclassRegistrationFormError(error: { errorcode?: string; message?: string }): boolean {
+        if (error.errorcode === 'prerequisite_missing' || error.errorcode === 'prerequisite_draft') {
+            return true;
+        }
+
+        return error.errorcode === 'errorcoursecontextnotvalid' && /registration form/i.test(error.message ?? '');
     }
 
     /**
