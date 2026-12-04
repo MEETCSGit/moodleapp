@@ -40,8 +40,14 @@ workflows:
           # Xcode 26 rejects the private header <netinet6/in6.h> used by the advanced-http plugin.
           # The same definitions are in the public <netinet/in.h>.
           grep -rl "netinet6/in6.h" platforms/ios/App/Plugins | xargs perl -pi -e 's#<netinet6/in6.h>#<netinet/in.h>#g'
-          # The push plugin's #import "Moodle-Swift.h" needs no patch here: the after_prepare hook
-          # scripts/cordova-hooks/after_prepare_ios_swift_header.js names the generated Swift header Moodle-Swift.h.
+          # The push plugin imports "Moodle-Swift.h". The after_prepare hook after_prepare_ios_swift_header.js pins that
+          # header name, but Xcode 26's dependency scan fails on EncryptionHandler.m with a pinned name. Do as the Vector
+          # workflow: keep Xcode's default name (from the app name) and point the import at it.
+          sed -i '' '/SWIFT_OBJC_INTERFACE_HEADER_NAME/d' platforms/ios/App.xcodeproj/project.pbxproj
+          MODULE=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' config.xml | head -1 | sed 's/[^A-Za-z0-9_]/_/g')
+          echo "Swift module name: $MODULE"
+          grep -rl "Moodle-Swift.h" platforms/ios/App/Plugins | MODULE="$MODULE" xargs perl -pi -e 's|#import "Moodle-Swift\.h"|#if __has_include("App-Swift.h")\n#import "App-Swift.h"\n#else\n#import "$ENV{MODULE}-Swift.h"\n#endif|'
+          grep -n "Swift.h" platforms/ios/App/Plugins/@moodlehq/phonegap-plugin-push/EncryptionHandler.m
       - name: Set up code signing
         # Certificate and profile are installed by Codemagic (environment ios_signing), apply them to the project.
         script: xcode-project use-profiles
@@ -51,9 +57,14 @@ workflows:
           agvtool new-version -all $(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
       - name: Build IPA
         script: |
+          # On failure, print the compiler errors here (the summary above them only says "Failed to archive").
           xcode-project build-ipa \
             --workspace platforms/ios/App.xcworkspace \
-            --scheme App
+            --scheme App || {
+            echo "=== Errors from the xcodebuild log ==="
+            grep -h -B2 -A4 "error:" /tmp/xcodebuild_logs/*.log | head -80
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
