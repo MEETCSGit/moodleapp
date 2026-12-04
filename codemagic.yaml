@@ -40,10 +40,8 @@ workflows:
           # Xcode 26 rejects the private header <netinet6/in6.h> used by the advanced-http plugin.
           # The same definitions are in the public <netinet/in.h>.
           grep -rl "netinet6/in6.h" platforms/ios/App/Plugins | xargs perl -pi -e 's#<netinet6/in6.h>#<netinet/in.h>#g'
-          # The push plugin hard-codes "Moodle-Swift.h"; the header is named after the app.
-          MODULE=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' config.xml | head -1 | sed 's/[^A-Za-z0-9_]/_/g')
-          echo "Swift module name: $MODULE"
-          grep -rl "Moodle-Swift.h" platforms/ios/App/Plugins | MODULE="$MODULE" xargs perl -pi -e 's|#import "Moodle-Swift\.h"|#if __has_include("App-Swift.h")\n#import "App-Swift.h"\n#else\n#import "$ENV{MODULE}-Swift.h"\n#endif|'
+          # The push plugin's #import "Moodle-Swift.h" needs no patch here: the after_prepare hook
+          # scripts/cordova-hooks/after_prepare_ios_swift_header.js names the generated Swift header Moodle-Swift.h.
       - name: Set up code signing
         # Certificate and profile are installed by Codemagic (environment ios_signing), apply them to the project.
         script: xcode-project use-profiles
