@@ -17,7 +17,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.meetcs.irclass
       groups:
-        # Provides APP_STORE_APPLE_ID (numeric Apple ID from App Store Connect > App Information).
+        # Shared with the Vector workflow; its APP_STORE_APPLE_ID is the Vector app's, so it is not used here.
         - vector_signing
       vars:
         NODE_OPTIONS: --max-old-space-size=8192
@@ -25,8 +25,15 @@ workflows:
     scripts:
       - name: Install dependencies
         script: npm ci
-      - name: Apply client config
-        script: node scripts/apply-config.js
+      - name: Apply client config and set a unique build number
+        script: |
+          node scripts/apply-config.js
+          # Every upload to App Store Connect needs a higher build number (CFBundleVersion) than the last one.
+          # Use the build time (yymmddHHMM, UTC): always higher than the earlier uploads, and no app ID is needed
+          # (APP_STORE_APPLE_ID in the vector_signing group is the Vector app's).
+          BUILD_VERSION=$(date -u +%y%m%d%H%M)
+          sed -i '' "s/ios-CFBundleVersion=\"[^\"]*\"/ios-CFBundleVersion=\"$BUILD_VERSION\"/" config.xml
+          grep -o 'ios-CFBundleVersion="[^"]*"' config.xml
       - name: Build Moodle Cordova plugin
         script: npm run prod --prefix cordova-plugin-moodleapp
       - name: Build web app and prepare iOS project
@@ -51,10 +58,6 @@ workflows:
       - name: Set up code signing
         # Certificate and profile are installed by Codemagic (environment ios_signing), apply them to the project.
         script: xcode-project use-profiles
-      - name: Increment build number
-        script: |
-          cd platforms/ios
-          agvtool new-version -all $(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
       - name: Build IPA
         script: |
           # On failure, print the compiler errors here (the summary above them only says "Failed to archive").
