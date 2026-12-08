@@ -67,16 +67,12 @@ export class CoreMedia {
             return false;
         }
 
-        if (CorePlatform.isAndroid()) {
-            // Android plays WebM and Ogg itself. The JavaScript player (ogv.js) showed a black picture for some of these
-            // videos and played only the sound, so use it only when Android cannot play the type.
-            const type = source.type || CoreMimetype.getMimeType(extension) || '';
-            if (type && document.createElement('video').canPlayType(type) !== '') {
-                return false;
-            }
-        }
+        // Android and recent iOS versions play WebM (and Android Ogg) themselves. The JavaScript player (ogv.js) showed a
+        // black picture for some of these videos and played only the sound, and on iOS the app crashed in full screen. Use
+        // it only when the device cannot play the type.
+        const type = source.type || CoreMimetype.getMimeType(extension) || '';
 
-        return true;
+        return !type || document.createElement('video').canPlayType(type) === '';
     }
 
     /**
