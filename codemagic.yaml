@@ -129,6 +129,11 @@ workflows:
             /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$f" || true
             echo "Patched $f"
           done
+          # Without push the app cannot use the "remote-notification" background mode the push plugin declares, and
+          # App Review rejects background modes the app does not use (guideline 2.5.4). The app uses no other one.
+          for f in $(find platforms/ios -name "*-Info.plist" -not -path "*/Pods/*" -not -path "*/build/*"); do
+            /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$f" 2>/dev/null && echo "Removed background modes from $f" || true
+          done
       - name: Set up code signing
         script: |
           cd platforms/ios
@@ -211,6 +216,11 @@ workflows:
           for f in $(find platforms/ios -name "Entitlements-*.plist" -not -path "*/Pods/*"); do
             /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$f" || true
             echo "Patched $f"
+          done
+          # Without push the app cannot use the "remote-notification" background mode the push plugin declares, and
+          # App Review rejects background modes the app does not use (guideline 2.5.4). The app uses no other one.
+          for f in $(find platforms/ios -name "*-Info.plist" -not -path "*/Pods/*" -not -path "*/build/*"); do
+            /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$f" 2>/dev/null && echo "Removed background modes from $f" || true
           done
       - name: Set up code signing
         script: |
