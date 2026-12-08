@@ -21,6 +21,9 @@ import { CoreCourseHelper } from '@features/course/services/course-helper';
 import { CoreNavigator } from '@services/navigator';
 import { CoreAlerts } from '@services/overlays/alerts';
 import { CoreWSError } from '@classes/errors/wserror';
+import { coreIrclassOpenCorporateEnquiry } from '@/core/irclass/corporate-enquiry';
+import { coreIrclassOpenCourseDocument } from '@/core/irclass/course-document';
+import { CoreUrl } from '@static/url';
 import { NgZone, Translate } from '@singletons';
 import {
     AddonIrclassCatalog,
@@ -253,6 +256,39 @@ export default class AddonIrclassCatalogIndexPage implements OnInit, AfterViewIn
     async refresh(refresher?: HTMLIonRefresherElement): Promise<void> {
         await this.fetch();
         refresher?.complete();
+    }
+
+    /**
+     * Open the course document shown in the Public Catalogue. The card itself opens the course, so the tap stops here.
+     *
+     * @param course Course.
+     * @param event Click event.
+     */
+    async openDocument(course: AddonIrclassCatalogCourse, event: Event): Promise<void> {
+        event.stopPropagation();
+        event.preventDefault();
+        if (!course.document_url) {
+            return;
+        }
+
+        await coreIrclassOpenCourseDocument({
+            url: course.document_url,
+            label: course.document_label ?? '',
+            filename: course.document_name || CoreUrl.getLastFileWithoutParams(course.document_url),
+        }, course.id);
+    }
+
+    /**
+     * Open the Corporate / Bulk Enquiry form of a course (#107). The card itself opens the course, so the tap stops here.
+     *
+     * @param course Course.
+     * @param event Click event.
+     */
+    openCorporateEnquiry(course: AddonIrclassCatalogCourse, event: Event): void {
+        event.stopPropagation();
+        event.preventDefault();
+
+        coreIrclassOpenCorporateEnquiry(course.id).catch((error) => CoreAlerts.showError(error));
     }
 
     /**

@@ -135,6 +135,13 @@ export type AddonIrclassCatalogCourse = {
     delivery: string;
     pricestate: '' | 'free' | 'paid';
     prices: AddonIrclassCatalogPrice[];
+    /* eslint-disable @typescript-eslint/naming-convention -- Names of the web service fields. */
+    document_url?: string; // Course document shown in the Public Catalogue, only present then.
+    document_label?: string; // Its link text (site setting).
+    document_name?: string; // Its file name.
+    /* eslint-enable @typescript-eslint/naming-convention */
+    corpenquiry?: boolean; // Only present (true) when the course offers a Corporate / Bulk Enquiry.
+    bought?: boolean; // Only present (true) when the user bought the course (paid order, still enrolled).
 };
 
 /**

@@ -5,6 +5,8 @@
 
     <core-loading [hideUntil]="dataLoaded && !updatingData" placeholderType="column" placeholderHeight="128px">
         @if (dataLoaded && sections) {
+            <!-- IRClass: course document shown Inside Course or Both (local_irclass_coursedoc). Nothing when none. -->
+            <core-irclass-course-document [courseId]="course.id" />
             <core-course-format [course]="course" [sections]="sections" [initialSectionId]="sectionId"
                 [initialSectionNumber]="sectionNumber" [initialBlockInstanceId]="blockInstanceId" [moduleId]="moduleId"
                 class="core-course-format-{{course.format}}" [isGuest]="isGuest" />

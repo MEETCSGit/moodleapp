@@ -1,0 +1,24 @@
+@if (document) {
+    <button type="button" class="core-irclass-coursedoc" (click)="open()" [disabled]="opening"
+        [attr.aria-label]="document.label + ': ' + document.filename">
+        <span class="core-irclass-coursedoc-icon" aria-hidden="true">
+            <ion-icon [name]="icon" />
+        </span>
+        <span class="core-irclass-coursedoc-text">
+            <span class="core-irclass-coursedoc-label">{{ document.label }}</span>
+            <span class="core-irclass-coursedoc-file">
+                {{ document.filename }}
+                @if (details) {
+                    <span class="core-irclass-coursedoc-details">{{ details }}</span>
+                }
+            </span>
+        </span>
+        <span class="core-irclass-coursedoc-action" aria-hidden="true">
+            @if (opening) {
+                <ion-spinner name="crescent" />
+            } @else {
+                <ion-icon name="fas-download" />
+            }
+        </span>
+    </button>
+}

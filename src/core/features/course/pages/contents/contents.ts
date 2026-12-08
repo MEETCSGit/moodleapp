@@ -45,6 +45,7 @@ import {
     coreIrclassRegistrationRequiredAlert,
 } from '@/core/irclass/registration-prerequisite';
 import { coreIrclassCheckRegistrationForm } from '@/core/irclass/registration-check';
+import { CoreIrclassCourseDocumentComponent } from '@/core/irclass/course-document/course-document';
 import { CoreWait } from '@static/wait';
 import {
     CoreCourseModuleCompletionStatus,
@@ -70,12 +71,14 @@ import { CoreSharedModule } from '@/core/shared.module';
     imports: [
         CoreSharedModule,
         CoreCourseFormatComponent,
+        CoreIrclassCourseDocumentComponent,
     ],
 })
 export default class CoreCourseContentsPage implements OnInit, OnDestroy, CoreRefreshContext {
 
     readonly content = viewChild.required(IonContent);
     readonly formatComponent = viewChild(CoreCourseFormatComponent);
+    readonly courseDocument = viewChild(CoreIrclassCourseDocumentComponent);
 
     course!: CoreCourseAnyCourseData;
     sections?: CoreCourseSection[];
@@ -372,6 +375,7 @@ export default class CoreCourseContentsPage implements OnInit, OnDestroy, CoreRe
             if (this.displayRefresher && formatComponent) {
                 await CorePromiseUtils.ignoreErrors(formatComponent.doRefresh(refresher));
             }
+            await CorePromiseUtils.ignoreErrors(this.courseDocument()?.refresh() ?? Promise.resolve());
 
             refresher?.complete();
         }

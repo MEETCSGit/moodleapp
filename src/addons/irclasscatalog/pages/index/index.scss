@@ -213,6 +213,29 @@
         font-size: 0.875rem;
     }
 
+    // Course document: a text link with a file icon, under the price.
+    .addon-irclasscatalog-document {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 10px 0 0;
+        padding: 4px 0;
+        background: none;
+        color: var(--ion-color-primary);
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+
+        ion-icon {
+            font-size: 1rem;
+        }
+    }
+
+    .addon-irclasscatalog-corpenquiry {
+        margin: 12px 0 0;
+        text-transform: none;
+    }
+
     .addon-irclasscatalog-price {
         margin: 8px 0 0;
         color: var(--text-color, #21225f);

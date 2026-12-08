@@ -117,7 +117,11 @@
                             @if (course.enrolled) {
                                 <span class="addon-irclasscatalog-enrolled">
                                     <ion-icon name="fas-user-check" aria-hidden="true" />
-                                    {{ 'addon.irclasscatalog.enrolled' | translate }}
+                                    @if (course.bought) {
+                                        {{ 'addon.irclasscatalog.bought' | translate }}
+                                    } @else {
+                                        {{ 'addon.irclasscatalog.enrolled' | translate }}
+                                    }
                                 </span>
                             } @else {
                                 <span>
@@ -158,6 +162,21 @@
                                     }
                                 }
                             </p>
+                        }
+                        @if (course.document_url) {
+                            <!-- Course document shown in the Public Catalogue (local_irclass_coursedoc). -->
+                            <button type="button" class="addon-irclasscatalog-document" (click)="openDocument(course, $event)">
+                                <ion-icon name="fas-file-arrow-down" aria-hidden="true" />
+                                <span>{{ course.document_label || ('addon.irclasscatalog.coursedocument' | translate) }}</span>
+                            </button>
+                        }
+                        @if (course.corpenquiry) {
+                            <!-- Corporate / Bulk Enquiry (#107): the website form, without opening the course. -->
+                            <ion-button class="addon-irclasscatalog-corpenquiry" fill="outline" size="small" expand="block"
+                                (click)="openCorporateEnquiry(course, $event)"
+                                [attr.aria-label]="('addon.irclasscatalog.corpenquiry' | translate) + ': ' + course.fullname">
+                                {{ 'addon.irclasscatalog.corpenquiry' | translate }}
+                            </ion-button>
                         }
                     </ion-card-content>
                 </ion-card>

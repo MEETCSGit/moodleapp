@@ -1,0 +1,91 @@
+// IRClass course document card: a white card with a tinted file icon, the link text and the file, and a download icon.
+// Colours, radius and shadow come from the IRClass tokens (src/theme/irclass), like the catalogue cards.
+:host {
+    display: block;
+    padding: 12px 16px 4px;
+}
+
+.core-irclass-coursedoc {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--stroke, #e3e7ee);
+    border-radius: var(--irclass-radius, 8px);
+    background: var(--ion-item-background, #ffffff);
+    box-shadow: var(--irclass-shadow-card, 0 1px 4px rgba(0, 0, 0, 0.09));
+    color: var(--text-color, #21225f);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:active {
+        background: var(--irclass-tint, #e6f8ff);
+    }
+
+    &[disabled] {
+        opacity: 1;
+        cursor: default;
+    }
+}
+
+.core-irclass-coursedoc-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--irclass-tint, #e6f8ff);
+    color: var(--ion-color-primary);
+    font-size: 20px;
+}
+
+.core-irclass-coursedoc-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.core-irclass-coursedoc-label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.core-irclass-coursedoc-file {
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--subdued-text-color, #6b7280);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.core-irclass-coursedoc-details::before {
+    content: " · ";
+}
+
+.core-irclass-coursedoc-action {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--ion-color-primary);
+    color: var(--ion-color-primary-contrast, #ffffff);
+    font-size: 15px;
+
+    ion-spinner {
+        width: 18px;
+        height: 18px;
+        color: var(--ion-color-primary-contrast, #ffffff);
+    }
+}
