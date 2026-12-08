@@ -400,7 +400,11 @@ export default class CoreLoginCredentialsPage implements OnInit, OnDestroy {
             CorePath.concatenatePaths(siteUrl, this.loginTexts.signup_path || '/login/signup.php'),
             { service: launchParams.service, passport: launchParams.passport, urlscheme: launchParams.urlscheme },
         );
-        const browser = CoreOpener.openInApp(signupUrl);
+        // Open with the website logged out: the in-app browser keeps the website login of the accounts already in the app,
+        // and a logged in visitor gets sent back to the app with that account instead of the sign up form (for example
+        // when adding an account from "Switch account"). Clearing the session cookies logs out only the in-app browser;
+        // the app accounts stay logged in and the browser logs in again by itself when the app opens a site page.
+        const browser = CoreOpener.openInApp(signupUrl, { clearsessioncache: 'yes' });
         const siteHome = CoreUrl.removeUrlParts(siteUrl, CoreUrlPartNames.Protocol).replace(/\/$/, '');
 
         let pagesLoaded = 0;
