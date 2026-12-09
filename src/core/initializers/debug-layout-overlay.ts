@@ -28,6 +28,33 @@ export default function(): void {
     probe.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;visibility:hidden;pointer-events:none;' +
         'height:env(safe-area-inset-bottom);';
 
+    // Log of the last events that can change the app size, with the web view height at that moment.
+    const events: string[] = [];
+    const start = Date.now();
+    const log = (text: string): void => {
+        const seconds = ((Date.now() - start) / 1000).toFixed(1);
+        events.push(`${seconds}s ${text} win${Math.round(window.innerHeight)}`);
+        if (events.length > 6) {
+            events.shift();
+        }
+    };
+    window.addEventListener('keyboardWillShow', (e) => log(`kbWillShow ${Reflect.get(e, 'keyboardHeight')}`));
+    window.addEventListener('keyboardDidShow', (e) => log(`kbDidShow ${Reflect.get(e, 'keyboardHeight')}`));
+    window.addEventListener('keyboardWillHide', () => log('kbWillHide'));
+    window.addEventListener('keyboardDidHide', () => log('kbDidHide'));
+    window.addEventListener('resize', () => log('resize'));
+    document.addEventListener('pause', () => log('pause'));
+    document.addEventListener('resume', () => log('resume'));
+    let lastHash = location.hash;
+    window.addEventListener('hashchange', () => {
+        lastHash = location.hash;
+        log(`nav ${lastHash.slice(2, 22)}`);
+    });
+    new MutationObserver(() => {
+        const value = document.documentElement.style.getPropertyValue('--keyboard-height').trim();
+        log(`kbVar ${value || '-'}`);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+
     const px = (value: number): string => `${Math.round(value)}`;
     const rootStyle = (name: string): string => document.documentElement.style.getPropertyValue(name).trim() || '-';
     const computed = (element: Element | null, name: string): string =>
@@ -59,7 +86,8 @@ export default function(): void {
             `safeB env ${px(probe.getBoundingClientRect().height)}  body ${computed(document.body, '--ion-safe-area-bottom')}` +
                 `  root ${rootStyle('--ion-safe-area-bottom')}  zoom ${computed(document.documentElement, '--zoom-ratio')}`,
             `scroll doc ${px(document.scrollingElement?.scrollTop ?? 0)} body ${px(document.body.scrollTop)}` +
-                `  focus ${document.activeElement?.tagName.toLowerCase() ?? '-'}  url ${location.hash.slice(0, 28)}`,
+                `  focus ${document.activeElement?.tagName.toLowerCase() ?? '-'}  screen ${screen.height}`,
+            ...events,
         ].join('\n');
     };
 
