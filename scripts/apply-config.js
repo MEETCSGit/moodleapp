@@ -106,6 +106,10 @@ configXml = replaceOnce(
 
 const splashColour = customisation.splash_background_colour || customisation.header_backgorud_colour;
 for (const pref of ['AndroidWindowSplashScreenBackground', 'AndroidWindowSplashScreenIconBackgroundColor', 'SplashScreenBackgroundColor']) {
+  // The icon background colour is optional: without it, Android 12+ shows a bigger splash icon.
+  if (pref === 'AndroidWindowSplashScreenIconBackgroundColor' && !configXml.includes(`name="${pref}"`)) {
+    continue;
+  }
   configXml = replaceOnce(
     configXml,
     new RegExp(`<preference name="${pref}" value="[^"]*" \/>`),

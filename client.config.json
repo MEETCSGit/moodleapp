@@ -1,7 +1,7 @@
 {
   "app_data" :{
 
-    "appname": "Vector LMS",
+    "appname": "My Vector Academy",
     "packageid": "com.vector.meetcs",
     "versionname": "5.3.0",
     "versioncode": "53005",
@@ -12,8 +12,8 @@
     {
       "name": "Vector",
       "alias": "Vector",
-      "displayname": "Vector Learning Portal",
-      "url":"https://upgrade.vector.meetcs.com",
+      "displayname": "Vector Academy",
+      "url":"https://vector.meetcs.com",
       "logo": "assets/img/vector/logo-black.png",
       "staging": false
     },
