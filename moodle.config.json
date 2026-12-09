@@ -1,7 +1,7 @@
 {
     "app_id": "com.vector.meetcs",
     "appname": "My Vector Academy",
-    "versioncode": 53005,
+    "versioncode": 53006,
     "versionname": "5.3.0",
     "cache_update_frequency_usually": 420000,
     "cache_update_frequency_often": 1200000,
