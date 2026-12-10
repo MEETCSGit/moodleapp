@@ -34,10 +34,18 @@ export default function(): void {
     const log = (text: string): void => {
         const seconds = ((Date.now() - start) / 1000).toFixed(1);
         events.push(`${seconds}s ${text} win${Math.round(window.innerHeight)}`);
-        if (events.length > 6) {
+        if (events.length > 9) {
             events.shift();
         }
     };
+    // Heights before the last page reload (logout and Switch account reload the app) and right after it.
+    const previous = sessionStorage.getItem('debugLayoutBeforeReload');
+    log(`boot prev ${previous ?? '-'} outer ${window.outerHeight} vv ${Math.round(window.visualViewport?.height ?? 0)}`);
+    window.addEventListener('beforeunload', () => {
+        sessionStorage.setItem('debugLayoutBeforeReload', `win${Math.round(window.innerHeight)} outer${window.outerHeight}`);
+    });
+    window.addEventListener('orientationchange', () => log('orientation'));
+    window.visualViewport?.addEventListener('resize', () => log(`vvResize ${Math.round(window.visualViewport?.height ?? 0)}`));
     window.addEventListener('keyboardWillShow', (e) => log(`kbWillShow ${Reflect.get(e, 'keyboardHeight')}`));
     window.addEventListener('keyboardDidShow', (e) => log(`kbDidShow ${Reflect.get(e, 'keyboardHeight')}`));
     window.addEventListener('keyboardWillHide', () => log('kbWillHide'));
@@ -86,7 +94,7 @@ export default function(): void {
             `safeB env ${px(probe.getBoundingClientRect().height)}  body ${computed(document.body, '--ion-safe-area-bottom')}` +
                 `  root ${rootStyle('--ion-safe-area-bottom')}  zoom ${computed(document.documentElement, '--zoom-ratio')}`,
             `scroll doc ${px(document.scrollingElement?.scrollTop ?? 0)} body ${px(document.body.scrollTop)}` +
-                `  focus ${document.activeElement?.tagName.toLowerCase() ?? '-'}  screen ${screen.height}`,
+                `  focus ${document.activeElement?.tagName.toLowerCase() ?? '-'}  scr ${screen.height} out ${window.outerHeight}`,
             ...events,
         ].join('\n');
     };
