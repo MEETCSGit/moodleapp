@@ -1,0 +1,16 @@
+diff --git a/node_modules/@moodlehq/cordova-plugin-ionic-webview/src/ios/CDVWKWebViewEngine.m b/node_modules/@moodlehq/cordova-plugin-ionic-webview/src/ios/CDVWKWebViewEngine.m
+--- a/node_modules/@moodlehq/cordova-plugin-ionic-webview/src/ios/CDVWKWebViewEngine.m
++++ b/node_modules/@moodlehq/cordova-plugin-ionic-webview/src/ios/CDVWKWebViewEngine.m
+@@ -713,6 +713,12 @@
+         CDVViewController* vc = (CDVViewController*)self.viewController;
+         [CDVUserAgentUtil releaseLock:vc.userAgentLockToken];
+     #endif
++    // Vector: the status bar plugin sets this to "never" when it positions the web view below the status bar. When the
++    // page reloads (after logging out, or when iOS restarts the web content) the setting can be back to "automatic", so
++    // iOS also takes the safe areas off the page height (8 + 34 points on an iPhone 16 Pro) and leaves an empty space
++    // under the bottom tabs. The web view is already positioned clear of the status bar, so keep it at "never".
++    webView.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
++
+     [[NSNotificationCenter defaultCenter] postNotification:[NSNotification notificationWithName:CDVPageDidLoadNotification object:webView]];
+ }
+ 
