@@ -1,17 +1,17 @@
-# Vector LMS – App Store listing text
+# My Vector Academy – App Store listing text
 
-Copy each value into App Store Connect (Apps → Vector LMS → iOS version / App Information).
+Copy each value into App Store Connect (Apps → My Vector Academy → iOS version / App Information).
 Do not store the demo-account password in this file; type it into the form.
 
 ## Version page
 
 | Field | Limit | Value |
 |---|---|---|
-| Name | 30 | Vector LMS |
+| Name | 30 | My Vector Academy |
 | Subtitle | 30 | Courses, progress, calendar |
 | Promotional text | 170 | Pick up your Vector courses wherever you are. Track your progress, check deadlines in your calendar, and download content to study offline. |
 | Keywords | 100 | learning,lms,courses,training,e-learning,education,quiz,grades,calendar,study,offline,vector |
-| What's New | 4000 | First release of Vector LMS. |
+| What's New | 4000 | Vector LMS is now My Vector Academy, with a new icon and start screen. This version also fixes empty space that could appear at the bottom of the screen after logging out and back in. |
 | Support URL | – | https://vector.meetcs.com |
 | Marketing URL | optional | https://vector.meetcs.com |
 | Copyright | – | 2026 Meetcs Pvt Ltd. |
@@ -19,7 +19,7 @@ Do not store the demo-account password in this file; type it into the form.
 ### Description (max 4000)
 
 ```
-Vector LMS brings your learning to your iPhone. Sign in with your Vector Consulting Group account and pick up your courses wherever you are.
+My Vector Academy brings your learning to your iPhone. Sign in with your Vector Academy account and pick up your courses wherever you are.
 
 - See all your courses in one place, with a clear progress bar for each one
 - Open lessons, activities and quizzes in a clean, easy-to-read layout
@@ -28,7 +28,7 @@ Vector LMS brings your learning to your iPhone. Sign in with your Vector Consult
 - Download content to study offline
 - Read the site blog
 
-Vector LMS works with your organisation's learning site, so you need an account to sign in. If you don't have one, contact your administrator.
+My Vector Academy works with your organisation's learning site, so you need an account to sign in. If you don't have one, contact your administrator.
 ```
 
 ## App Information
@@ -37,7 +37,7 @@ Vector LMS works with your organisation's learning site, so you need an account 
 |---|---|
 | Privacy Policy URL | https://meetcs.com/mobile-app-privacy-policy/ |
 | Primary category | Education |
-| Content rights | No, the app does not contain or access third-party content (it shows content from the Vector learning site, operated by the same company) |
+| Content rights | No, the app does not contain or access third-party content (it shows content from the Vector Academy learning site, operated by the same company) |
 | Price | Free |
 
 ## App Review Information
@@ -53,7 +53,7 @@ Vector LMS works with your organisation's learning site, so you need an account 
 Notes for the reviewer:
 
 ```
-Vector LMS is the mobile client for the Vector Consulting Group learning site (https://vector.meetcs.com/learning/). The app opens the Vector login directly. Sign in with the demo account above to see the dashboard with the enrolled courses, the calendar, and the account menu. Accounts are created and managed by the learning site administrator. Push notifications are not enabled in this version.
+My Vector Academy is the mobile client for the Vector Academy learning site (https://vector.meetcs.com). The app opens the Vector login directly. Sign in with the demo account above to see the dashboard with the enrolled courses, the calendar, and the account menu. Accounts are created and managed by the learning site administrator. Push notifications are not enabled in this version.
 ```
 
 ## App Privacy (data types collected, all linked to the user, none used for tracking)
