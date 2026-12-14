@@ -3,9 +3,9 @@
 
     "appname": "My Vector Academy",
     "packageid": "com.vector.meetcs",
-    "versionname": "5.3.0",
+    "versionname": "5.3.1",
     "versioncode": "53007",
-    "ios_CFBundleVersion": "5.3.0.0",
+    "ios_CFBundleVersion": "5.3.1.0",
     "app_description" : "Vector LMS app",
     "privacypolicy": "https://meetcs.com/mobile-app-privacy-policy/",
     "moodle_site_url" :
