@@ -42,7 +42,7 @@
     } @else {
 
         <!-- User tried to play in offline a package that must be played in online. -->
-        @if (triedToPlay && !isOnline() && (!siteCanDownload || hasMissingDependencies)) {
+        @if (triedToPlay && !isOnline() && (!siteCanDownload || viewOnlyPackage || hasMissingDependencies)) {
             <core-alert-card type="warning"
                 [message]="!siteCanDownload
                     ? ('core.h5p.offlinedisabled' | translate) + ' ' + ('addon.mod_h5pactivity.offlinedisabledwarning' | translate)

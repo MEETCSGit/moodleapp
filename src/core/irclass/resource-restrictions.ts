@@ -28,8 +28,8 @@ const WS_GET_POLICY = 'local_irclass_resrestrict_get_effective_policy';
 const ROOT_CACHE_KEY = 'CoreIrclassResRestrict:';
 const PDF_VIEWER_PATH = 'local/irclass_resrestrict/thirdparty/pdfjs/web/viewer.html';
 
-/** Activities whose files the site plugin can restrict (handled "file", "folder" and "embedded"). */
-const RESTRICTABLE_MODULES = ['resource', 'folder', 'page', 'book', 'label'];
+/** Activities whose files the site plugin can restrict (handled "file", "folder" and "embedded", and the H5P package). */
+const RESTRICTABLE_MODULES = ['resource', 'folder', 'page', 'book', 'label', 'h5pactivity'];
 
 /** Components that show activity content with embedded files, and their activity type. */
 const EMBEDDING_COMPONENTS: Record<string, string> = {
@@ -53,7 +53,8 @@ const EMBEDDING_COMPONENTS: Record<string, string> = {
  * - opens a view-only PDF in the website PDF viewer (no download button) instead of downloading it;
  * - shows a view-only Word, Excel or PowerPoint document from the PDF the site makes of it;
  * - explains that a view-only file without viewer (for example a zip file) cannot be opened;
- * - does not offer offline download of activities with view-only files.
+ * - does not offer offline download of activities with view-only files;
+ * - plays an H5P activity whose package is view-only with the online player, without downloading the package.
  * The site still enforces everything; this only lets the app behave sensibly.
  */
 @Injectable({ providedIn: 'root' })
@@ -122,18 +123,25 @@ export class CoreIrclassResRestrictService {
     /**
      * Whether an activity has a file that cannot be downloaded, so it must not be offered for offline download.
      *
+     * For an H5P activity only the package counts: it is what the app downloads. The site decides the video and audio inside
+     * it separately, for its own player.
+     *
      * @param modName Activity type.
      * @param cmid Course module id.
+     * @param fresh Ask the site even if a recent answer is saved (when opening the activity).
      * @returns Whether it has.
      */
-    async hasViewOnlyFiles(modName: string, cmid: number): Promise<boolean> {
+    async hasViewOnlyFiles(modName: string, cmid: number, fresh = false): Promise<boolean> {
         if (!this.isRestrictableModule(modName)) {
             return false;
         }
 
-        const files = await this.getModuleFiles(cmid);
+        const files = await this.getModuleFiles(cmid, fresh);
+        const relevant = modName === 'h5pactivity'
+            ? files?.filter((file) => CoreMimetype.getFileExtension(file.filename)?.toLowerCase() === 'h5p')
+            : files;
 
-        return !!files?.some((file) => !file.candownload);
+        return !!relevant?.some((file) => !file.candownload);
     }
 
     /**

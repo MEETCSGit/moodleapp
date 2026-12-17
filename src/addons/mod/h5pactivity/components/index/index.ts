@@ -60,6 +60,8 @@ import { CoreCourseModuleNavigationComponent } from '@features/course/components
 import { CoreCourseModuleInfoComponent } from '@features/course/components/module-info/module-info';
 import { CoreSharedModule } from '@/core/shared.module';
 import { CoreH5PIframeComponent } from '@features/h5p/components/h5p-iframe/h5p-iframe';
+import { CoreIrclassResRestrict } from '@/core/irclass/resource-restrictions';
+import { CoreCourseModulePrefetchDelegate } from '@features/course/services/module-prefetch-delegate';
 
 /**
  * Component that displays an H5P activity entry page.
@@ -98,6 +100,7 @@ export class AddonModH5PActivityIndexComponent extends CoreCourseModuleMainActiv
     fileUrl?: string; // The fileUrl to use to play the package.
     state?: string; // State of the file.
     siteCanDownload = false;
+    viewOnlyPackage = false; // IRClass: the site does not let the app download the package (local_irclass_resrestrict).
     trackComponent?: string; // Component for tracking.
     hasOffline = false;
     isOpeningPage = false;
@@ -186,6 +189,8 @@ export class AddonModH5PActivityIndexComponent extends CoreCourseModuleMainActiv
             await this.syncActivity(showErrors);
         }
 
+        await this.checkViewOnlyPackage();
+
         await Promise.all([
             this.checkHasOffline(),
             this.fetchAccessInfo(),
@@ -211,7 +216,9 @@ export class AddonModH5PActivityIndexComponent extends CoreCourseModuleMainActiv
 
         if (this.unsupportedPackageError()) {
             return;
-        } else if (!this.siteCanDownload || this.state === DownloadStatus.DOWNLOADED || this.hasMissingDependencies) {
+        } else if (
+            !this.siteCanDownload || this.viewOnlyPackage || this.state === DownloadStatus.DOWNLOADED || this.hasMissingDependencies
+        ) {
             // Cannot download the file or already downloaded, play the package directly.
             this.play();
 
@@ -224,6 +231,26 @@ export class AddonModH5PActivityIndexComponent extends CoreCourseModuleMainActiv
             // Package is small, download and play it automatically. Don't block this function for this.
             this.downloadAndPlay();
         }
+    }
+
+    /**
+     * IRClass: ask the site whether the package is view-only (site plugin local_irclass_resrestrict). The site refuses a
+     * view-only package to the app, so it is played with the online player (the site's own H5P page) and never downloaded.
+     * A copy downloaded before it became view-only is removed.
+     */
+    protected async checkViewOnlyPackage(): Promise<void> {
+        this.viewOnlyPackage = await CoreIrclassResRestrict.hasViewOnlyFiles('h5pactivity', this.module.id, true);
+        // The site was just asked: forget a saved "downloadable" state that may come from an older decision.
+        CoreCourseModulePrefetchDelegate.invalidateModuleStatusCache(this.module);
+
+        if (!this.viewOnlyPackage) {
+            return;
+        }
+
+        this.deployedFile = undefined;
+        this.fileUrl = undefined;
+        this.needsDownload = false;
+        await CorePromiseUtils.ignoreErrors(CoreCourseModulePrefetchDelegate.removeModuleFiles(this.module, this.courseId));
     }
 
     /**
@@ -261,7 +288,7 @@ export class AddonModH5PActivityIndexComponent extends CoreCourseModuleMainActiv
      * @returns Promise resolved when done.
      */
     protected async fetchDeployedFileData(): Promise<void> {
-        if (!this.siteCanDownload || !this.h5pActivity) {
+        if (!this.siteCanDownload || this.viewOnlyPackage || !this.h5pActivity) {
             // Cannot download the file, no need to fetch the file data.
             return;
         }
