@@ -15,7 +15,12 @@
 import { AfterViewInit, Component, ElementRef, Input, OnDestroy, QueryList, ViewChildren, inject } from '@angular/core';
 import { CoreSharedModule } from '@/core/shared.module';
 import { ModalController } from '@singletons';
-import { CoreIrclassPdfNoLoginError, coreIrclassFetchViewOnlyPdf } from './pdf-fetch';
+import {
+    CoreIrclassConvertError,
+    CoreIrclassPdfNoLoginError,
+    coreIrclassFetchConvertedPdf,
+    coreIrclassFetchViewOnlyPdf,
+} from './pdf-fetch';
 
 /**
  * IRClass: the app's own viewer for view-only PDFs (site plugin local_irclass_resrestrict).
@@ -23,6 +28,9 @@ import { CoreIrclassPdfNoLoginError, coreIrclassFetchViewOnlyPdf } from './pdf-f
  * Uses the pdf.js legacy build shipped with the app (src/assets/irclass/pdfjs), so it works on older Android WebViews and
  * does not depend on the website's viewer. The PDF is kept in memory only: no download, print, share or "open with".
  * If the PDF cannot be fetched, the website viewer is offered instead.
+ *
+ * A view-only Word, Excel or PowerPoint document is shown the same way, from the PDF the site makes of it (viewer
+ * "converted"); the original document is never fetched.
  */
 @Component({
     selector: 'core-irclass-pdf-viewer',
@@ -33,7 +41,8 @@ import { CoreIrclassPdfNoLoginError, coreIrclassFetchViewOnlyPdf } from './pdf-f
 export class CoreIrclassPdfViewerComponent implements AfterViewInit, OnDestroy {
 
     @Input({ required: true }) title!: string;
-    @Input({ required: true }) pdfUrl!: string; // Website file address.
+    @Input() pdfUrl?: string; // Website file address of a PDF.
+    @Input() convertedPath?: string; // Site path of an Office document shown from the PDF the site makes of it.
     @Input() openFallback?: () => Promise<void>; // Opens the website viewer.
 
     @ViewChildren('pageCanvas') canvases?: QueryList<ElementRef<HTMLCanvasElement>>;
@@ -41,6 +50,8 @@ export class CoreIrclassPdfViewerComponent implements AfterViewInit, OnDestroy {
     loading = true;
     failed = false;
     noLogin = false; // No login key available yet: try again in a few minutes.
+    preparing = false; // The site is making the PDF of an Office document.
+    failedMessage = 'core.irclasspdfunavailable'; // Lang key of the message when it cannot be shown.
     errorDetail = ''; // Technical reason, shown small to help support.
     pages: number[] = [];
     zoom = 1;
@@ -58,7 +69,7 @@ export class CoreIrclassPdfViewerComponent implements AfterViewInit, OnDestroy {
      */
     async ngAfterViewInit(): Promise<void> {
         try {
-            const [lib, data] = await Promise.all([loadPdfjs(), coreIrclassFetchViewOnlyPdf(this.pdfUrl)]);
+            const [lib, data] = await Promise.all([loadPdfjs(), this.fetchPdf()]);
             const base = pdfjsBaseUrl();
             this.loadingTask = lib.getDocument({
                 data,
@@ -86,8 +97,42 @@ export class CoreIrclassPdfViewerComponent implements AfterViewInit, OnDestroy {
             this.loading = false;
             this.failed = true;
             this.noLogin = error instanceof CoreIrclassPdfNoLoginError;
+            this.failedMessage = this.getFailedMessage(error);
             this.errorDetail = describeError(error);
         }
+    }
+
+    /**
+     * Get the PDF to show: the PDF file, or the PDF the site makes of an Office document.
+     *
+     * @returns PDF data.
+     */
+    protected async fetchPdf(): Promise<Uint8Array> {
+        if (this.convertedPath) {
+            return coreIrclassFetchConvertedPdf(this.convertedPath, () => {
+                this.preparing = true;
+            });
+        }
+
+        return coreIrclassFetchViewOnlyPdf(this.pdfUrl ?? '');
+    }
+
+    /**
+     * Get the message to show when the file cannot be shown.
+     *
+     * @param error Error.
+     * @returns Lang key.
+     */
+    protected getFailedMessage(error: unknown): string {
+        if (error instanceof CoreIrclassPdfNoLoginError) {
+            return 'core.irclasspdfnologin';
+        }
+        if (error instanceof CoreIrclassConvertError) {
+            return error.state === 'toolarge' ? 'core.irclassdoctoolarge'
+                : (error.state === 'unavailable' ? 'core.irclassdocunavailable' : 'core.irclassdocfailed');
+        }
+
+        return this.convertedPath ? 'core.irclassdocnotloaded' : 'core.irclasspdfunavailable';
     }
 
     /**

@@ -22,10 +22,13 @@
     @if (loading) {
         <div class="core-irclass-pdf-loading">
             <ion-spinner />
+            @if (preparing) {
+                <!-- The site is making a PDF of the Office document, which can take up to a minute the first time. -->
+                <p role="status" aria-live="polite">{{ 'core.irclassdocpreparing' | translate }}</p>
+            }
         </div>
     } @else if (failed) {
-        <core-empty-box icon="far-file-pdf"
-            [message]="(noLogin ? 'core.irclasspdfnologin' : 'core.irclasspdfunavailable') | translate">
+        <core-empty-box [icon]="convertedPath ? 'far-file-lines' : 'far-file-pdf'" [message]="failedMessage | translate">
             @if (openFallback) {
                 <ion-button (click)="openWebsiteViewer()">{{ 'core.irclasspdfopenwebsite' | translate }}</ion-button>
             }

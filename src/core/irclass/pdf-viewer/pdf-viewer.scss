@@ -5,6 +5,10 @@
 
     .core-irclass-pdf-loading {
         display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 0 24px;
+        text-align: center;
         align-items: center;
         justify-content: center;
         height: 100%;

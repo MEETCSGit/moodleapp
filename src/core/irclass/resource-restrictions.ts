@@ -51,7 +51,8 @@ const EMBEDDING_COMPONENTS: Record<string, string> = {
  * file settings, locks, file type list, plugin on or off) and refuses view-only files on the routes the app downloads
  * through. The app asks the site for the decision of an activity (local_irclass_resrestrict_get_effective_policy) and:
  * - opens a view-only PDF in the website PDF viewer (no download button) instead of downloading it;
- * - explains that a view-only file without viewer (for example Word) cannot be opened;
+ * - shows a view-only Word, Excel or PowerPoint document from the PDF the site makes of it;
+ * - explains that a view-only file without viewer (for example a zip file) cannot be opened;
  * - does not offer offline download of activities with view-only files.
  * The site still enforces everything; this only lets the app behave sensibly.
  */
@@ -216,6 +217,7 @@ export class CoreIrclassResRestrictService {
     /**
      * Handle a view-only file the way the website does, if it is one. Nothing is saved on the device or given to another app.
      * - PDF viewer: the site's PDF viewer, full screen.
+     * - Converted viewer (Word, Excel, PowerPoint): the PDF the site makes of it, in the app's PDF viewer.
      * - Video and audio: the app's own player, streamed from the site.
      * - Other files shown natively (for example an image): the site's file route, full screen.
      * - No viewer: explains that it cannot be opened.
@@ -252,21 +254,34 @@ export class CoreIrclassResRestrictService {
             return 'handled';
         }
 
+        const websitePageUrl = file.fileurl ? this.getWebsiteViewerPageUrl(file.fileurl) : undefined;
+        if (decision.viewer === 'converted' && websitePageUrl) {
+            // A Word, Excel or PowerPoint document: the site shows the PDF it makes of it, never the original.
+            const path = this.getDecodedFilePath(file.fileurl ?? '');
+            if (path && CorePlatform.isMobile()) {
+                // Shown by the app's own PDF viewer, kept in memory only; the website viewer page is offered if it fails.
+                const { CoreIrclassPdfViewerComponent } = await import('./pdf-viewer/pdf-viewer');
+                await CoreModals.openModal({
+                    component: CoreIrclassPdfViewerComponent,
+                    componentProps: {
+                        title: file.filename || '',
+                        convertedPath: path,
+                        openFallback: () => this.openWebsiteViewer(websitePageUrl),
+                    },
+                    cssClass: 'core-modal-fullscreen',
+                });
+            } else {
+                await this.openWebsiteViewer(websitePageUrl);
+            }
+
+            return 'handled';
+        }
+
         const viewerUrl = decision.viewer === 'pdfjs' && file.fileurl
             ? this.getViewerUrl(file.fileurl)
             : (decision.viewer === 'native' && file.fileurl ? this.getWebFileUrl(file.fileurl) : undefined);
         if (viewerUrl) {
-            // Only the file, full screen: no website around it, no address bar and no navigation buttons, just Close. Same
-            // login rules as the buying pages, so never shown as another account. A real browser window (not a frame inside
-            // an app screen) keeps the site login working on iOS and Android alike.
-            const openWebsiteViewer = async (url = viewerUrl): Promise<void> => {
-                await coreIrclassOpenCommercePage(url, {
-                    location: CorePlatform.isIOS() ? 'no' : 'yes',
-                    hideurlbar: 'yes',
-                    hidenavigationbuttons: 'yes',
-                    closebuttoncaption: Translate.instant('core.close'),
-                });
-            };
+            const openWebsiteViewer = (url = viewerUrl): Promise<void> => this.openWebsiteViewer(url);
             const pdfUrl = file.fileurl && decision.viewer === 'pdfjs' ? this.getWebFileUrl(file.fileurl) : undefined;
 
             if (pdfUrl && CorePlatform.isMobile()) {
@@ -324,20 +339,49 @@ export class CoreIrclassResRestrictService {
      * @returns Page address, or undefined if the address is not a site file.
      */
     protected getWebsiteViewerPageUrl(fileUrl: string): string | undefined {
-        let path = this.getFilePath(fileUrl);
+        const path = this.getDecodedFilePath(fileUrl);
         if (!path) {
             return;
-        }
-        try {
-            path = decodeURIComponent(path);
-        } catch {
-            // Keep it encoded.
         }
 
         return CoreUrl.addParamsToUrl(
             CorePath.concatenatePaths(CoreSites.getRequiredCurrentSite().getURL(), 'local/irclass_resrestrict/viewer.php'),
             { path },
         );
+    }
+
+    /**
+     * Show a website page full screen: no website around it, no address bar and no navigation buttons, just Close. Same
+     * login rules as the buying pages, so never shown as another account. A real browser window (not a frame inside an app
+     * screen) keeps the site login working on iOS and Android alike.
+     *
+     * @param url Page address.
+     */
+    protected async openWebsiteViewer(url: string): Promise<void> {
+        await coreIrclassOpenCommercePage(url, {
+            location: CorePlatform.isIOS() ? 'no' : 'yes',
+            hideurlbar: 'yes',
+            hidenavigationbuttons: 'yes',
+            closebuttoncaption: Translate.instant('core.close'),
+        });
+    }
+
+    /**
+     * Get the path of a site file after pluginfile.php (from the context id on), decoded as the site names it.
+     *
+     * @param fileUrl File address (pluginfile, webservice/pluginfile or tokenpluginfile).
+     * @returns Path, or undefined if the address is not a site file.
+     */
+    protected getDecodedFilePath(fileUrl: string): string | undefined {
+        const path = this.getFilePath(fileUrl);
+        if (!path) {
+            return;
+        }
+        try {
+            return decodeURIComponent(path);
+        } catch {
+            return path; // Keep it encoded.
+        }
     }
 
     /**
@@ -414,6 +458,6 @@ export const CoreIrclassResRestrict = makeSingleton(CoreIrclassResRestrictServic
 export type CoreIrclassResRestrictFile = {
     filename: string; // Path and name in the activity, for example "/notes.pdf".
     policy: 'viewonly' | 'download';
-    viewer: 'pdfjs' | 'native' | 'none';
+    viewer: 'pdfjs' | 'native' | 'converted' | 'none'; // converted: Office document shown from a PDF the site makes.
     candownload: boolean;
 };
