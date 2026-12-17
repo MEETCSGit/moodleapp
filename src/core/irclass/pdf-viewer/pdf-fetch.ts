@@ -14,6 +14,7 @@
 
 import { CoreSites } from '@services/sites';
 import { CorePath } from '@static/path';
+import { CoreTime } from '@static/time';
 import { CoreUrl } from '@static/url';
 import { CoreWait } from '@static/wait';
 import { NativeHttp } from '@singletons';
@@ -26,10 +27,20 @@ import { NativeHttp } from '@singletons';
  * it logs that client in with a one-time key (autologin) and asks for the file the way the website viewer does
  * (Sec-Fetch-Dest: empty). Nothing is written to the device.
  *
- * The native client keeps its website login. The key is limited by the site (one every few minutes per account), so
- * without a key the existing login is used only when it was made by the same app account; otherwise it is cleared and
- * the request fails (the caller then offers the website viewer), so a PDF is never fetched as another account.
+ * The native client keeps its website login. Before asking for a key, that login is checked (the user of a site page,
+ * M.cfg.userId) and used when it is the app account: the app forgets it on a restart, and the site gives one key per
+ * account every few minutes. Another account's login is never used: it is cleared, and without a key the app waits
+ * until the site gives one again (or fails, and the caller offers the website viewer).
  */
+
+/**
+ * Options to get a view-only file.
+ */
+export type CoreIrclassViewOnlyFetchOptions = {
+    onWaiting?: (seconds: number) => void; // Waiting for a login key, at most this long.
+    onPreparing?: () => void; // The site is making the PDF of an Office document.
+    isCancelled?: () => boolean; // The viewer was closed: stop waiting.
+};
 
 /**
  * The site gave no login key (it allows one per account every few minutes) and the client has no login of this account.
@@ -56,10 +67,14 @@ const CONVERT_MAX_WAIT = 660000;
  * Get a view-only PDF of the current site.
  *
  * @param pdfUrl Website file address (pluginfile.php/...).
+ * @param options Options.
  * @returns PDF data.
  */
-export async function coreIrclassFetchViewOnlyPdf(pdfUrl: string): Promise<Uint8Array> {
-    await loginNativeClient();
+export async function coreIrclassFetchViewOnlyPdf(
+    pdfUrl: string,
+    options: CoreIrclassViewOnlyFetchOptions = {},
+): Promise<Uint8Array> {
+    await loginNativeClient(options);
 
     return getPdf(pdfUrl);
 }
@@ -87,11 +102,14 @@ export class CoreIrclassConvertError extends Error {
  * is never requested.
  *
  * @param path File path on the site, from the context id on (for example "/123/mod_resource/content/0/notes.docx").
- * @param onPreparing Called when the site starts making the PDF, which can take up to a minute.
+ * @param options Options. onPreparing is called when the site starts making the PDF, which can take up to a minute.
  * @returns PDF data.
  */
-export async function coreIrclassFetchConvertedPdf(path: string, onPreparing?: () => void): Promise<Uint8Array> {
-    await loginNativeClient();
+export async function coreIrclassFetchConvertedPdf(
+    path: string,
+    options: CoreIrclassViewOnlyFetchOptions = {},
+): Promise<Uint8Array> {
+    await loginNativeClient(options);
 
     const siteUrl = CoreSites.getRequiredCurrentSite().getURL();
     const convertedUrl = CoreUrl.addParamsToUrl(CorePath.concatenatePaths(siteUrl, `${PLUGIN_PATH}converted.php`), { path });
@@ -109,7 +127,7 @@ export async function coreIrclassFetchConvertedPdf(path: string, onPreparing?: (
         // 409: the PDF is not made yet.
     }
 
-    onPreparing?.();
+    options.onPreparing?.();
 
     // The website viewer page carries the session key that convert.php requires.
     const viewerPage = await NativeHttp.sendRequest(
@@ -188,12 +206,47 @@ function readPdf(response: { status: number; data?: unknown }): Uint8Array {
 
 /**
  * Log the native client in to the website as the current app account, or keep its login if it already is.
+ *
+ * Without a login of this account and without a key (the site gives one key per account every few minutes, and embedded
+ * site pages and the buying pages use keys too), it waits until the site gives one again, asking every half minute.
+ *
+ * @param options Options.
+ * @param options.onWaiting Called when it has to wait for a key, with the longest wait in seconds.
+ * @param options.isCancelled Whether the caller is gone (viewer closed), so it stops waiting.
  */
-async function loginNativeClient(): Promise<void> {
+async function loginNativeClient(options: CoreIrclassViewOnlyFetchOptions = {}): Promise<void> {
     const site = CoreSites.getRequiredCurrentSite();
     const homeUrl = CorePath.concatenatePaths(site.getURL(), 'index.php');
-    const autoLoginUrl = await site.getAutoLoginUrl(homeUrl, false);
-    const sameAccount = nativeLogin?.siteId === site.getId() && nativeLogin.userId === site.getUserId();
+
+    if (nativeLogin?.siteId === site.getId() && nativeLogin.userId === site.getUserId()) {
+        return; // Logged in by this app session.
+    }
+
+    // The client keeps its website login across app restarts (iOS also restarts the app page in the background), but the
+    // app does not remember it. Check whose login it is before asking for a key.
+    if (await getNativeClientUserId(homeUrl) === site.getUserId()) {
+        nativeLogin = { siteId: site.getId(), userId: site.getUserId() };
+
+        return;
+    }
+
+    let autoLoginUrl = await site.getAutoLoginUrl(homeUrl, false);
+    if (autoLoginUrl === homeUrl && site.getPrivateToken()) {
+        // A key was given recently. The app knows when only if it asked for it in this session; otherwise wait the full time.
+        const minTime = await site.getAutoLoginMinTimeBetweenRequests();
+        const last = site.getLastAutoLoginTime();
+        const now = CoreTime.timestamp();
+        const deadline = (last > 0 ? Math.min(last + minTime, now + minTime) : now + minTime) + 5;
+        options.onWaiting?.(Math.max(deadline - now, 0));
+
+        while (autoLoginUrl === homeUrl && CoreTime.timestamp() < deadline + 30 && !options.isCancelled?.()) {
+            await CoreWait.wait(Math.min(30, Math.max(deadline - CoreTime.timestamp(), 1)) * 1000);
+            if (options.isCancelled?.()) {
+                break;
+            }
+            autoLoginUrl = await site.getAutoLoginUrl(homeUrl, false);
+        }
+    }
 
     if (autoLoginUrl !== homeUrl) {
         // Start from a clean client so the key is not refused as "already logged in as someone else".
@@ -218,11 +271,27 @@ async function loginNativeClient(): Promise<void> {
         }
 
         nativeLogin = { siteId: site.getId(), userId: site.getUserId() };
-    } else if (!sameAccount) {
-        // No key and the client login may belong to another account: never use it.
+    } else {
+        // No key, and the client is not logged in as this account (not logged in, or another account): never use it.
         NativeHttp.clearCookies();
         nativeLogin = undefined;
 
         throw new CoreIrclassPdfNoLoginError('No login key available yet');
+    }
+}
+
+/**
+ * Get the Moodle user the native client is logged in to the website as, from a site page (M.cfg.userId).
+ *
+ * @param pageUrl Site page.
+ * @returns User id, 0 when not logged in or when the page cannot be read.
+ */
+async function getNativeClientUserId(pageUrl: string): Promise<number> {
+    try {
+        const response = await NativeHttp.sendRequest(pageUrl, { method: 'get', responseType: 'text' });
+
+        return Number(String(response.data ?? '').match(/"userId"\s*:\s*(\d+)/)?.[1] ?? 0);
+    } catch {
+        return 0;
     }
 }

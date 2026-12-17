@@ -188,6 +188,7 @@
     "irclassviewonly": "View only",
     "irclassviewonlytitle": "This file cannot be downloaded",
     "irclassviewonlyunsupported": "This file is view only, but there is no viewer for its type, so it cannot be shown or downloaded.",
+    "irclassviewonlywaiting": "Signing in to show this file. The site allows a new sign-in only every few minutes, so this can take up to {{$a}} min. It opens by itself.",
     "labelsep": ":",
     "labelvalue": "{{$a.label}}: {{$a.value}}",
     "lastaccess": "Last access",

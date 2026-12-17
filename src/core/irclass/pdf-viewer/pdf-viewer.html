@@ -22,6 +22,10 @@
     @if (loading) {
         <div class="core-irclass-pdf-loading">
             <ion-spinner />
+            @if (waitingMinutes) {
+                <!-- No login of this account yet and the site allows a new one only every few minutes: it opens by itself. -->
+                <p role="status" aria-live="polite">{{ 'core.irclassviewonlywaiting' | translate: { $a: waitingMinutes } }}</p>
+            }
             @if (preparing) {
                 <!-- The site is making a PDF of the Office document, which can take up to a minute the first time. -->
                 <p role="status" aria-live="polite">{{ 'core.irclassdocpreparing' | translate }}</p>

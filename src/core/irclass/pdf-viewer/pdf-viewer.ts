@@ -18,6 +18,7 @@ import { ModalController } from '@singletons';
 import {
     CoreIrclassConvertError,
     CoreIrclassPdfNoLoginError,
+    CoreIrclassViewOnlyFetchOptions,
     coreIrclassFetchConvertedPdf,
     coreIrclassFetchViewOnlyPdf,
 } from './pdf-fetch';
@@ -51,6 +52,7 @@ export class CoreIrclassPdfViewerComponent implements AfterViewInit, OnDestroy {
     failed = false;
     noLogin = false; // No login key available yet: try again in a few minutes.
     preparing = false; // The site is making the PDF of an Office document.
+    waitingMinutes = 0; // Waiting for the site to allow a new login, at most this many minutes.
     failedMessage = 'core.irclasspdfunavailable'; // Lang key of the message when it cannot be shown.
     errorDetail = ''; // Technical reason, shown small to help support.
     pages: number[] = [];
@@ -108,13 +110,23 @@ export class CoreIrclassPdfViewerComponent implements AfterViewInit, OnDestroy {
      * @returns PDF data.
      */
     protected async fetchPdf(): Promise<Uint8Array> {
-        if (this.convertedPath) {
-            return coreIrclassFetchConvertedPdf(this.convertedPath, () => {
+        const options: CoreIrclassViewOnlyFetchOptions = {
+            onWaiting: (seconds) => {
+                this.waitingMinutes = Math.max(1, Math.ceil(seconds / 60));
+            },
+            onPreparing: () => {
+                this.waitingMinutes = 0;
                 this.preparing = true;
-            });
-        }
+            },
+            isCancelled: () => this.destroyed,
+        };
 
-        return coreIrclassFetchViewOnlyPdf(this.pdfUrl ?? '');
+        const data = this.convertedPath
+            ? await coreIrclassFetchConvertedPdf(this.convertedPath, options)
+            : await coreIrclassFetchViewOnlyPdf(this.pdfUrl ?? '', options);
+        this.waitingMinutes = 0;
+
+        return data;
     }
 
     /**
