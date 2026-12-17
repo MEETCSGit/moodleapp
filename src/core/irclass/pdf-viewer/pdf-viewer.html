@@ -5,10 +5,12 @@
         </ion-title>
         <ion-buttons slot="end">
             @if (!loading && !failed) {
-                <ion-button fill="clear" (click)="changeZoom(-1)" [disabled]="zoom === 1" [ariaLabel]="'core.zoomout' | translate">
+                <ion-button fill="clear" (click)="changeZoom(-1)" [disabled]="zoom === zoomLevels[0]"
+                    [ariaLabel]="'core.zoomout' | translate">
                     <ion-icon slot="icon-only" name="fas-magnifying-glass-minus" aria-hidden="true" />
                 </ion-button>
-                <ion-button fill="clear" (click)="changeZoom(1)" [disabled]="zoom === 3" [ariaLabel]="'core.zoomin' | translate">
+                <ion-button fill="clear" (click)="changeZoom(1)" [disabled]="zoom === zoomLevels[zoomLevels.length - 1]"
+                    [ariaLabel]="'core.zoomin' | translate">
                     <ion-icon slot="icon-only" name="fas-magnifying-glass-plus" aria-hidden="true" />
                 </ion-button>
             }
@@ -18,7 +20,8 @@
         </ion-buttons>
     </ion-toolbar>
 </ion-header>
-<ion-content class="core-irclass-pdf-viewer" [scrollX]="zoom > 1">
+<ion-content class="core-irclass-pdf-viewer" [scrollX]="zoom > 1 || text !== undefined || spreadsheet"
+    [scrollEvents]="pageSizes.length > 0" (ionScroll)="onScroll()">
     @if (loading) {
         <div class="core-irclass-pdf-loading">
             <ion-spinner />
@@ -32,7 +35,8 @@
             }
         </div>
     } @else if (failed) {
-        <core-empty-box [icon]="convertedPath ? 'far-file-lines' : 'far-file-pdf'" [message]="failedMessage | translate">
+        <core-empty-box [icon]="fileKind === 'image' ? 'far-file-image' : (convertedPath || fileKind ? 'far-file-lines' : 'far-file-pdf')"
+            [message]="failedMessage | translate">
             @if (openFallback) {
                 <ion-button (click)="openWebsiteViewer()">{{ 'core.irclasspdfopenwebsite' | translate }}</ion-button>
             }
@@ -41,12 +45,24 @@
                 <p class="core-irclass-pdf-error-detail">{{ errorDetail }}</p>
             }
         </core-empty-box>
+    } @else if (imageUrl) {
+        <!-- Image in memory: no download, save or share (long press is blocked). -->
+        <div class="core-irclass-file-image" (contextmenu)="$event.preventDefault()">
+            <img [src]="imageUrl" [alt]="title" [style.width.%]="zoom * 100" draggable="false" />
+        </div>
+    } @else if (text !== undefined) {
+        <!-- Text file contents, shown as text only (never run). -->
+        <pre class="core-irclass-file-text" [style.font-size.em]="0.85 * zoom" (contextmenu)="$event.preventDefault()">{{ text }}</pre>
     } @else {
-        <!-- Drawn in the app from memory: no download, print, share or text selection. -->
-        <div class="core-irclass-pdf-pages" (contextmenu)="$event.preventDefault()">
-            @for (page of pages; track page) {
-                <canvas #pageCanvas [attr.data-page]="page" [attr.aria-label]="'core.irclasspdfpage' | translate: { $a: page }">
-                </canvas>
+        <!-- Drawn in the app from memory: no download, print, share or text selection. Only the part of each page near the
+             screen is drawn. A spreadsheet sheet is at its real size from the top left; other pages fit the screen width. -->
+        <div class="core-irclass-sheets" [class.core-irclass-sheets-centred]="!spreadsheet"
+            (contextmenu)="$event.preventDefault()">
+            @for (page of pageSizes; track $index) {
+                <div class="core-irclass-sheet" [attr.data-page]="$index + 1" [style.width.px]="page.width"
+                    [style.height.px]="page.height" role="img" [attr.aria-label]="'core.irclasspdfpage' | translate: { $a: $index + 1 }">
+                    <canvas></canvas>
+                </div>
             }
         </div>
     }

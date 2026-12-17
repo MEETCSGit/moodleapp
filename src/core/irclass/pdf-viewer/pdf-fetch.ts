@@ -80,6 +80,38 @@ export async function coreIrclassFetchViewOnlyPdf(
 }
 
 /**
+ * Get a view-only file the site shows in the browser (an image or a text file), kept in memory only.
+ *
+ * @param fileUrl Website file address (pluginfile.php/...).
+ * @param options Options.
+ * @returns File data and its type.
+ */
+export async function coreIrclassFetchViewOnlyFile(
+    fileUrl: string,
+    options: CoreIrclassViewOnlyFetchOptions = {},
+): Promise<{ data: Uint8Array<ArrayBuffer>; mimetype: string }> {
+    await loginNativeClient(options);
+
+    const response = await NativeHttp.sendRequest(fileUrl, {
+        method: 'get',
+        responseType: 'arraybuffer',
+        headers: { ...FILE_HEADERS, Accept: '*/*' }, // eslint-disable-line @typescript-eslint/naming-convention
+    });
+    const headers = (response.headers ?? {}) as Record<string, string>;
+    const contentType = Object.keys(headers).find((name) => name.toLowerCase() === 'content-type');
+    const mimetype = (contentType ? headers[contentType] : '').split(';')[0].trim().toLowerCase();
+
+    // A web page (the login page, an error page) is not the file.
+    if (response.status < 200 || response.status >= 300 || mimetype === 'text/html') {
+        nativeLogin = undefined;
+
+        throw new Error(`The site did not send the file (HTTP ${response.status}${mimetype ? `, ${mimetype}` : ''})`);
+    }
+
+    return { data: new Uint8Array(response.data as ArrayBuffer), mimetype };
+}
+
+/**
  * The site could not make a PDF of a view-only Office document (Word, Excel, PowerPoint).
  */
 export class CoreIrclassConvertError extends Error {

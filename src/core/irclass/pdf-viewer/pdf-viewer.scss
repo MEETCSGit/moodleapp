@@ -14,25 +14,66 @@
         height: 100%;
     }
 
-    .core-irclass-pdf-pages {
+    .core-irclass-sheets {
         display: flex;
         flex-direction: column;
-        align-items: center;
+        align-items: flex-start;
         gap: 8px;
+        padding: 8px;
+        width: max-content;
+        min-width: 100%;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    /* PDF pages: centred while narrower than the screen. Auto margins, not "align-items: center", which would push a zoomed
+       page out of reach on the left. */
+    .core-irclass-sheets-centred .core-irclass-sheet {
+        margin: 0 auto;
+    }
+
+    .core-irclass-sheet {
+        position: relative;
+        flex-shrink: 0;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+
+        canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 0;
+        }
+    }
+
+    .core-irclass-file-image {
         padding: 8px;
         min-width: min-content;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
 
-        canvas {
+        img {
             display: block;
-            background: #fff;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-            /* Space kept for a page not drawn yet (A4 proportion). */
-            width: calc(100% - 0px);
-            aspect-ratio: 1 / 1.414;
+            margin: 0 auto;
+            max-width: none;
+            height: auto;
+            pointer-events: none; /* No long press menu (save image) on the image itself. */
         }
+    }
+
+    .core-irclass-file-text {
+        margin: 0;
+        padding: 12px;
+        min-width: min-content;
+        background: #fff;
+        white-space: pre;
+        font-family: monospace;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
     }
 }
 

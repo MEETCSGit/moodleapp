@@ -180,6 +180,7 @@
     "irclassdocpreparing": "Preparing your document. This can take up to a minute the first time.",
     "irclassdoctoolarge": "This document is too large to show in the app.",
     "irclassdocunavailable": "This document cannot be shown because the site cannot prepare it for viewing at the moment.",
+    "irclassfileunavailable": "This file could not be loaded in the app right now.",
     "irclasspdfnologin": "The PDF viewer is still signing in. Please try again in a few minutes, or open it in the website viewer.",
     "irclasspdfopenwebsite": "Open in the website viewer",
     "irclasspdfpage": "Page {{$a}}",

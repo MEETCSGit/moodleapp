@@ -31,6 +31,9 @@ const PDF_VIEWER_PATH = 'local/irclass_resrestrict/thirdparty/pdfjs/web/viewer.h
 /** Activities whose files the site plugin can restrict (handled "file", "folder" and "embedded", and the H5P package). */
 const RESTRICTABLE_MODULES = ['resource', 'folder', 'page', 'book', 'label', 'h5pactivity'];
 
+/** Spreadsheet types the site converts to PDF with one page per sheet. */
+const SPREADSHEET_EXTENSIONS = ['xls', 'xlsx', 'xlsm', 'ods'];
+
 /** Components that show activity content with embedded files, and their activity type. */
 const EMBEDDING_COMPONENTS: Record<string, string> = {
     mmaModPage: 'page',
@@ -227,7 +230,8 @@ export class CoreIrclassResRestrictService {
      * - PDF viewer: the site's PDF viewer, full screen.
      * - Converted viewer (Word, Excel, PowerPoint): the PDF the site makes of it, in the app's PDF viewer.
      * - Video and audio: the app's own player, streamed from the site.
-     * - Other files shown natively (for example an image): the site's file route, full screen.
+     * - Images and text files: shown by the app itself, in memory only.
+     * - Other files shown natively: the site's file route, full screen.
      * - No viewer: explains that it cannot be opened.
      *
      * @param cmid Course module id.
@@ -262,6 +266,30 @@ export class CoreIrclassResRestrictService {
             return 'handled';
         }
 
+        // Images and text files are shown by the app whatever viewer the site has for them: a CSV set to the PDF viewer on the
+        // site would otherwise be read as a PDF and fail. The site serves them inline to the app either way.
+        const fileKind = decision.viewer === 'native' || decision.viewer === 'pdfjs'
+            ? this.getInAppFileKind(file.filename || file.fileurl || '')
+            : undefined;
+        const webFileUrl = file.fileurl ? this.getWebFileUrl(file.fileurl) : undefined;
+        if (fileKind && webFileUrl && CorePlatform.isMobile()) {
+            // An image or a text file: shown by the app itself, kept in memory only, instead of in a browser (which shows the
+            // website login page when the site gives no login key at that moment). The website is offered if it fails.
+            const { CoreIrclassPdfViewerComponent } = await import('./pdf-viewer/pdf-viewer');
+            await CoreModals.openModal({
+                component: CoreIrclassPdfViewerComponent,
+                componentProps: {
+                    title: file.filename || '',
+                    fileUrl: webFileUrl,
+                    fileKind,
+                    openFallback: () => this.openWebsiteViewer(webFileUrl),
+                },
+                cssClass: 'core-modal-fullscreen',
+            });
+
+            return 'handled';
+        }
+
         const websitePageUrl = file.fileurl ? this.getWebsiteViewerPageUrl(file.fileurl) : undefined;
         if (decision.viewer === 'converted' && websitePageUrl) {
             // A Word, Excel or PowerPoint document: the site shows the PDF it makes of it, never the original.
@@ -274,6 +302,10 @@ export class CoreIrclassResRestrictService {
                     componentProps: {
                         title: file.filename || '',
                         convertedPath: path,
+                        // A spreadsheet is converted with one page per sheet: shown at its real size from the top left.
+                        spreadsheet: SPREADSHEET_EXTENSIONS.includes(
+                            CoreMimetype.getFileExtension(file.filename || path)?.toLowerCase() ?? '',
+                        ),
                         openFallback: () => this.openWebsiteViewer(websitePageUrl),
                     },
                     cssClass: 'core-modal-fullscreen',
@@ -389,6 +421,23 @@ export class CoreIrclassResRestrictService {
             return decodeURIComponent(path);
         } catch {
             return path; // Keep it encoded.
+        }
+    }
+
+    /**
+     * Whether the app shows a view-only file itself, from its name: images (not SVG, which can carry scripts) and plain text.
+     *
+     * @param name File name or address.
+     * @returns "image", "text" or undefined.
+     */
+    protected getInAppFileKind(name: string): 'image' | 'text' | undefined {
+        const extension = CoreMimetype.getFileExtension(name.split('?')[0])?.toLowerCase();
+        const mimetype = extension ? CoreMimetype.getMimeType(extension) : undefined;
+        if (mimetype?.startsWith('image/') && mimetype !== 'image/svg+xml') {
+            return 'image';
+        }
+        if (mimetype === 'text/plain' || mimetype === 'text/csv' || extension === 'txt' || extension === 'csv') {
+            return 'text';
         }
     }
 
