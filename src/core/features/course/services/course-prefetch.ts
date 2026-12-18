@@ -368,6 +368,8 @@ export class CoreCoursePrefetchService {
         }
 
         const mainFile = files[0];
+        // IRClass: real file name, to save it to the phone's Downloads folder when no app opens it.
+        options = { filename: mainFile.filename, ...options };
 
         if (!CoreFileHelper.isOpenableInApp(mainFile)) {
             await CoreFileHelper.showConfirmOpenUnsupportedFile(false, mainFile);

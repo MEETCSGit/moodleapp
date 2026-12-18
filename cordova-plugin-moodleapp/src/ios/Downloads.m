@@ -26,6 +26,7 @@
 @property (nonatomic, strong) NSURL *tempFile;
 
 - (void)saveToDownloads:(CDVInvokedUrlCommand *)command;
+- (void)share:(CDVInvokedUrlCommand *)command;
 
 @end
 
@@ -66,6 +67,70 @@
         picker.delegate = self;
         picker.modalPresentationStyle = UIModalPresentationFormSheet;
         [self.viewController presentViewController:picker animated:YES completion:nil];
+    });
+}
+
+/**
+ * Shows the system share sheet for a downloaded file, with its real name: it offers "Save to Files" for every file, and
+ * "Save Image" or "Save Video" for photos and videos. Used for files the site lets the learner download.
+ */
+- (void)share:(CDVInvokedUrlCommand *)command
+{
+    NSString *source = [command argumentAtIndex:0 withDefault:@""];
+    NSString *name = [command argumentAtIndex:1 withDefault:@"file"];
+    NSURL *sourceUrl = [source hasPrefix:@"file:"] ? [NSURL URLWithString:source] : [NSURL fileURLWithPath:source];
+
+    if (sourceUrl == nil || ![[NSFileManager defaultManager] fileExistsAtPath:sourceUrl.path]) {
+        [self.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR
+                                                                 messageAsString:@"file_not_found"]
+                                    callbackId:command.callbackId];
+        return;
+    }
+
+    // Copy with the real file name, which the share sheet and the saved file use (the app stores files under generated
+    // names). Each share gets its own folder, so two shares never use the same copy.
+    NSString *safeName = [[name componentsSeparatedByString:@"/"] componentsJoinedByString:@"-"];
+    NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSUUID UUID] UUIDString]];
+    NSFileManager *manager = [NSFileManager defaultManager];
+    NSError *error = nil;
+    [manager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil];
+    NSURL *temp = [NSURL fileURLWithPath:[folder stringByAppendingPathComponent:safeName]];
+    if (![manager copyItemAtURL:sourceUrl toURL:temp error:&error]) {
+        [manager removeItemAtPath:folder error:nil];
+        [self.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR
+                                                                 messageAsString:@"save_failed"]
+                                    callbackId:command.callbackId];
+        return;
+    }
+
+    NSString *callbackId = command.callbackId;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[temp]
+                                                                            applicationActivities:nil];
+        __weak Downloads *weakSelf = self;
+        sheet.completionWithItemsHandler = ^(UIActivityType activityType, BOOL completed, NSArray *items, NSError *shareError) {
+            [[NSFileManager defaultManager] removeItemAtPath:folder error:nil];
+            [weakSelf.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_OK
+                                                                     messageAsDictionary:@{
+                                                                         @"saved": @(completed),
+                                                                         @"name": completed ? safeName : @"",
+                                                                         @"location": activityType ?: @"",
+                                                                     }]
+                                            callbackId:callbackId];
+        };
+
+        // On iPad the sheet is a popover and needs a place to point at: the middle of the screen.
+        UIView *view = self.viewController.view;
+        sheet.popoverPresentationController.sourceView = view;
+        sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 0, 0);
+        sheet.popoverPresentationController.permittedArrowDirections = 0;
+
+        // Present from the top screen shown, which may itself be presented over the app.
+        UIViewController *presenter = self.viewController;
+        while (presenter.presentedViewController != nil && !presenter.presentedViewController.isBeingDismissed) {
+            presenter = presenter.presentedViewController;
+        }
+        [presenter presentViewController:sheet animated:YES completion:nil];
     });
 }
 

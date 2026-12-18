@@ -130,6 +130,16 @@
                     </ion-button>
                 </div>
             }
+            @if (canSaveToDevice && (mode === 'external' || mode === 'embedded')) {
+                <!-- IRClass: the site lets this file be downloaded: save a copy on the device (Android: Downloads folder;
+                     iOS: share sheet with Save to Files, Save Image or Save Video). -->
+                <div class="list-item-limited-width">
+                    <ion-button expand="block" fill="outline" (click)="saveToDevice()" class="ion-margin ion-text-wrap">
+                        <ion-icon name="fas-download" slot="start" aria-hidden="true" />
+                        {{ 'core.irclasssavetodevice' | translate }}
+                    </ion-button>
+                </div>
+            }
             <core-course-module-navigation [courseId]="courseId" [currentModuleId]="module.id" />
         </div>
     }

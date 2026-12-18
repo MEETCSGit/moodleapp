@@ -181,6 +181,15 @@ export class CoreOpener {
                 throw new Error(Translate.instant('core.erroropenfilenoextension'));
             }
 
+            if (CorePlatform.isAndroid()) {
+                // IRClass: no app on the phone opens this type of file. Offer to save it to the phone's Downloads folder,
+                // like "Open with" → "Save to Files" on iOS. Loaded when needed (it uses the alerts service).
+                const { coreIrclassOfferSaveToDownloads } = await import('@/core/irclass/save-to-downloads');
+                if (await coreIrclassOfferSaveToDownloads(path, options.filename)) {
+                    return;
+                }
+            }
+
             throw new Error(Translate.instant('core.erroropenfilenoapp'));
         }
     }
@@ -439,6 +448,7 @@ export type CoreOpenerOpenInAppBrowserOptions = InAppBrowserOptions & {
  */
 export type CoreOpenerOpenFileOptions = {
     iOSOpenFileAction?: OpenFileAction; // Action to do when opening a file.
+    filename?: string; // IRClass: real name of the file, used when it is saved to the phone's Downloads folder.
 };
 
 /**

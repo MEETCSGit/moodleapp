@@ -38,6 +38,7 @@ import { CoreCourseModuleNavigationComponent } from '@features/course/components
 import { CoreCourseModuleInfoComponent } from '@features/course/components/module-info/module-info';
 import { CoreSharedModule } from '@/core/shared.module';
 import { CoreIrclassResRestrict } from '@/core/irclass/resource-restrictions';
+import { coreIrclassDownloadAndSaveFile } from '@/core/irclass/save-to-downloads';
 
 /**
  * Component that displays a resource.
@@ -68,6 +69,7 @@ export class AddonModResourceIndexComponent extends CoreCourseModuleMainResource
     isStreamedFile = false;
     shouldOpenInBrowser = false;
     viewOnly = false; // IRClass: view-only on the site (no "Open with", never saved).
+    canSaveToDevice = false; // IRClass: the site lets the file be downloaded: show "Save to device".
 
     // Variables for 'external' mode.
     type = '';
@@ -123,6 +125,7 @@ export class AddonModResourceIndexComponent extends CoreCourseModuleMainResource
         // shows the Open button, which opens the website viewer or explains why it cannot be opened.
         const viewOnly = await CoreIrclassResRestrict.mustUseViewer(this.module.id, contents[0]);
         this.viewOnly = viewOnly;
+        this.canSaveToDevice = !viewOnly && CorePlatform.isMobile() && !contents[0].isexternalfile;
         // The site was just asked: forget the saved "downloadable" state, which may come from an older decision.
         CoreCourseModulePrefetchDelegate.invalidateModuleStatusCache(this.module);
         if (viewOnly) {
@@ -252,6 +255,27 @@ export class AddonModResourceIndexComponent extends CoreCourseModuleMainResource
 
         // The resource cannot be downloaded, open the activity in browser.
         await CoreSites.getRequiredCurrentSite().openInBrowserWithAutoLogin(this.module.url ?? '');
+    }
+
+    /**
+     * IRClass: save a copy of the file on the device (the site lets it be downloaded). The site is asked again first: a file
+     * that became view-only meanwhile is shown in its viewer instead.
+     */
+    async saveToDevice(): Promise<void> {
+        const file = this.module.contents?.[0];
+        if (!file) {
+            return;
+        }
+
+        const decision = await CoreIrclassResRestrict.getFileDecision(this.module.id, file);
+        if (decision && !decision.candownload) {
+            this.canSaveToDevice = false;
+            await AddonModResourceHelper.openModuleFile(this.module, this.courseId);
+
+            return;
+        }
+
+        await coreIrclassDownloadAndSaveFile(file, ADDON_MOD_RESOURCE_COMPONENT_LEGACY, this.module.id);
     }
 
 }

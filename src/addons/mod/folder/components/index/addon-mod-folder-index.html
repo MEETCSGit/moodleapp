@@ -45,7 +45,8 @@
                         <ion-icon name="fas-eye" slot="end" aria-hidden="true" />
                     </ion-item>
                 } @else {
-                    <core-file [file]="file" [component]="component" [componentId]="componentId" />
+                    <!-- IRClass: the site lets this file be downloaded: it can be saved on the device. -->
+                    <core-file [file]="file" [component]="component" [componentId]="componentId" [canSaveToDevice]="isMobile" />
                 }
             </ng-container>
         </ion-list>

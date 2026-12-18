@@ -32,6 +32,20 @@ export class Downloads {
         });
     }
 
+    /**
+     * iOS only: show the system share sheet for a local file, with "Save to Files" (and "Save Image" or "Save Video" for
+     * photos and videos).
+     *
+     * @param filePath Local file path or file:// URL.
+     * @param fileName File name to share it with.
+     * @returns Whether an action was completed (false when the learner closed the sheet), and the name.
+     */
+    async share(filePath: string, fileName: string): Promise<DownloadsSaveResult> {
+        return new Promise((resolve, reject) => {
+            cordova.exec(resolve, reject, 'Downloads', 'share', [filePath, fileName]);
+        });
+    }
+
 }
 
 export type DownloadsSaveResult = {

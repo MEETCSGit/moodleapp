@@ -26,6 +26,7 @@ import { CoreCourseModuleNavigationComponent } from '@features/course/components
 import { CoreCourseModuleInfoComponent } from '@features/course/components/module-info/module-info';
 import { CoreSharedModule } from '@/core/shared.module';
 import { CoreIrclassResRestrict } from '@/core/irclass/resource-restrictions';
+import { CorePlatform } from '@services/platform';
 import { CoreFilepool } from '@services/filepool';
 import { CoreSites } from '@services/sites';
 import { CoreMimetype } from '@static/mimetype';
@@ -54,6 +55,7 @@ export class AddonModFolderIndexComponent extends CoreCourseModuleMainResourceCo
     pluginName = 'folder';
     contents?: AddonModFolderFolderFormattedData;
     viewOnlyNames = new Set<string>(); // IRClass: view-only files of the folder (site plugin local_irclass_resrestrict).
+    readonly isMobile = CorePlatform.isMobile(); // IRClass: downloadable files can be saved on the device.
 
     /**
      * @inheritdoc

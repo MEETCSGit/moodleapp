@@ -62,6 +62,8 @@ export class CoreFileComponent implements OnInit, OnDestroy {
     @Input({ transform: toBoolean }) canDelete = false; // Whether file can be deleted.
     @Input({ transform: toBoolean }) alwaysDownload = false; // True to always display the refresh button when file is downloaded.
     @Input({ transform: toBoolean }) canDownload = true; // Whether file can be downloaded.
+    // IRClass: show "Save to device" (only for files the site lets the user download, never view-only files).
+    @Input({ transform: toBoolean }) canSaveToDevice = false;
     @Input({ transform: toBoolean }) showSize = true; // Whether show filesize.
     @Input({ transform: toBoolean }) showTime = true; // Whether show file time modified.
     @Output() onDelete: EventEmitter<void>; // Will notify when the delete button is clicked.
@@ -190,6 +192,24 @@ export class CoreFileComponent implements OnInit, OnDestroy {
         } catch (error) {
             CoreAlerts.showError(error, { default: Translate.instant('core.errordownloading') });
         }
+    }
+
+    /**
+     * IRClass: save a copy of the file on the device, downloading it first if needed.
+     *
+     * @param ev Click event.
+     */
+    async saveToDevice(ev?: Event): Promise<void> {
+        ev?.preventDefault();
+        ev?.stopPropagation();
+
+        if (!this.file) {
+            return;
+        }
+
+        // Loaded when needed: it uses the file helper, which this component uses too.
+        const { coreIrclassDownloadAndSaveFile } = await import('@/core/irclass/save-to-downloads');
+        await coreIrclassDownloadAndSaveFile(this.file, this.component, this.componentId);
     }
 
     /**

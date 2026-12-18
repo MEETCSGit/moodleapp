@@ -32,6 +32,13 @@
                     </ion-button>
                 }
 
+                @if (canSaveToDevice && !isDownloading) {
+                    <!-- IRClass: save a copy on the device (Android: Downloads folder; iOS: share sheet with Save to Files). -->
+                    <ion-button fill="clear" (click)="saveToDevice($event)" [ariaLabel]="'core.irclasssavetodevice' | translate">
+                        <ion-icon slot="icon-only" name="fas-download" aria-hidden="true" />
+                    </ion-button>
+                }
+
                 @if (!isDownloading && canDelete) {
                     <ion-button fill="clear" (click)="delete($event)" [ariaLabel]="'core.delete' | translate" color="danger">
                         <ion-icon slot="icon-only" name="fas-trash" aria-hidden="true" />

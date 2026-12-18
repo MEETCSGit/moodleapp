@@ -75,6 +75,8 @@ export class CoreFileHelperProvider {
 
         const fileUrl = CoreFileHelper.getFileUrl(file);
         const timemodified = this.getFileTimemodified(file);
+        // IRClass: real file name, to save it to the phone's Downloads folder when no app opens it.
+        options = { filename: file.filename, ...options };
 
         if (!this.isOpenableInApp(file)) {
             await this.showConfirmOpenUnsupportedFile(false, file);
