@@ -76,3 +76,21 @@ body ion-badge {
 body ion-searchbar {
     --border-radius: var(--irclass-radius-control);
 }
+
+// Fullscreen embedded content (H5P etc.): make the frame fill the screen. Frames with an automatic height (H5P) keep the
+// height of their content otherwise, so in portrait the player stayed at the top with empty space below.
+body.core-iframe-fullscreen core-iframe {
+    .core-iframe-container {
+        height: 100%;
+    }
+
+    .core-iframe-host {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    iframe.core-iframe {
+        flex: 1 1 auto;
+        height: auto !important;
+    }
+}
