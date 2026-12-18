@@ -47,6 +47,7 @@ import { CoreUpdateNonReactiveAttributesDirective } from '@directives/update-non
 import { BackButtonEvent } from '@ionic/angular';
 import { BackButtonPriority } from '@/core/constants';
 import { CoreFile } from '@services/file';
+import { coreIrclassGetIframeAutoLoginUrl } from '@/core/irclass/iframe-autologin';
 
 /**
  * Component to render an iframe, handling auto-login if needed, fixing iOS cookies, check if content should be opened
@@ -370,8 +371,12 @@ export class CoreIframeComponent implements OnDestroy {
             const currentSite = CoreSites.getCurrentSite();
             if (currentSite?.containsUrl(url)) {
                 // Format the URL to add auto-login if needed and add the lang parameter.
+                // IRClass: on iOS, wait for a key instead of showing the site login form when one was given recently.
+                if (this.allowAutoLogin()) {
+                    this.loading.set(true);
+                }
                 const autoLoginUrl = this.allowAutoLogin() ?
-                    await currentSite.getAutoLoginUrl(url, false) :
+                    await coreIrclassGetIframeAutoLoginUrl(currentSite, url, () => updateId !== this.srcUpdateId) :
                     url;
 
                 const lang = await CoreLang.getCurrentLanguage(CoreLangFormat.LMS);
@@ -410,6 +415,7 @@ export class CoreIframeComponent implements OnDestroy {
      */
     ngOnDestroy(): void {
         window.removeEventListener('message', this.messageListenerFunction);
+        this.srcUpdateId++; // Stop any pending source resolution (e.g. waiting for an auto-login key).
         this.clearLoadingTimeout();
         this.disableFullScreen();
     }

@@ -49,7 +49,8 @@
     <preference name="scheme" value="http" />
     <preference name="iosScheme" value="moodleappfs" />
     <preference name="WKWebViewOnly" value="true" />
-    <preference name="WKFullScreenEnabled" value="true" />
+    <!-- IRClass: off. Entering web fullscreen (H5P Interactive Video does it on play on phones) crashes the iOS app. -->
+    <preference name="WKFullScreenEnabled" value="false" />
     <preference name="AndroidXEnabled" value="true" />
     <preference name="GradlePluginGoogleServicesEnabled" value="true" />
     <preference name="StatusBarOverlaysWebView" value="false" />
