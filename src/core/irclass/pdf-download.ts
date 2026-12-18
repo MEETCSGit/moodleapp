@@ -121,6 +121,7 @@ export async function coreIrclassDownloadPdf(options: {
  * @param options.mimeType MIME type of the file.
  * @param options.savedMessage Translation key of the "saved" message, with {{$a}} for the file name.
  * @param options.permissionMessage Translation key of the message when Android 7 to 9 storage permission is refused.
+ * @param options.showView Whether the message offers View (false when no app can open the file). Defaults to true.
  */
 export async function coreIrclassSaveToAndroidDownloads(options: {
     localPath: string;
@@ -128,6 +129,7 @@ export async function coreIrclassSaveToAndroidDownloads(options: {
     mimeType: string;
     savedMessage: string;
     permissionMessage: string;
+    showView?: boolean;
 }): Promise<void> {
     const plugin = CoreNative.plugin('downloads');
     if (!plugin) {
@@ -147,10 +149,11 @@ export async function coreIrclassSaveToAndroidDownloads(options: {
             message: Translate.instant(options.savedMessage, { $a: result.name || options.fileName }),
             duration: 6000,
             cssClass: 'core-toast-inline',
-            buttons: [{
+            buttons: options.showView === false ? [] : [{
                 text: Translate.instant('core.view'),
                 handler: (): void => {
-                    CoreOpener.openFile(options.localPath).catch((error) => {
+                    // Not offering to save again when no app can open it: it was just saved.
+                    CoreOpener.openFile(options.localPath, { offerSaveToDownloads: false }).catch((error) => {
                         // No app to open it: the copy in Downloads is still there.
                         CoreAlerts.showError(error);
                     });

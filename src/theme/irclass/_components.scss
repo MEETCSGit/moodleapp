@@ -29,6 +29,14 @@ body ion-button.button-outline:not([color]) {
     --color: var(--irclass-ink);
 }
 
+// iOS fills a pressed outline button with the brand colour (dark blue, white text). Use the light grey press of Android
+// instead, so a press looks the same on both.
+body ion-button.button-outline.ios {
+    --background-activated: var(--irclass-ink);
+    --background-activated-opacity: 0.08;
+    --color-activated: var(--irclass-ink);
+}
+
 // Visible keyboard focus (BRAND-08). Uses the website focus colour.
 body ion-button.ion-focused::part(native),
 body ion-card.ion-focused::part(native) {

@@ -42,8 +42,9 @@ const logger = CoreLogger.getInstance('CoreIrclassSaveToDevice');
  *
  * @param localPath Path or file:// URL of the file in the app storage.
  * @param fileName Real file name, used for the saved copy.
+ * @param noAppToOpen Whether no app on the device can open the file (Android: the saved message does not offer View).
  */
-export async function coreIrclassSaveFileToDevice(localPath: string, fileName: string): Promise<void> {
+export async function coreIrclassSaveFileToDevice(localPath: string, fileName: string, noAppToOpen = false): Promise<void> {
     const plugin = CoreNative.plugin('downloads');
     const name = cleanName(fileName || localPath.split('/').pop() || '');
 
@@ -54,6 +55,7 @@ export async function coreIrclassSaveFileToDevice(localPath: string, fileName: s
             mimeType: CoreMimetype.getMimeType(CoreMimetype.getFileExtension(name)) || 'application/octet-stream',
             savedMessage: 'core.irclasssavedtodownloads',
             permissionMessage: 'core.irclasssavetodownloadspermission',
+            showView: !noAppToOpen,
         });
 
         return;
@@ -152,7 +154,7 @@ export async function coreIrclassOfferSaveToDownloads(path: string, filename?: s
         return true; // Cancelled.
     }
 
-    await coreIrclassSaveFileToDevice(path, filename || '');
+    await coreIrclassSaveFileToDevice(path, filename || '', true);
 
     return true;
 }

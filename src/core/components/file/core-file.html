@@ -26,7 +26,8 @@
                 <core-download-refresh [status]="state" [enabled]="canDownload" [loading]="isDownloading"
                     [canTrustDownload]="!alwaysDownload" (action)="download()" />
 
-                @if (isDownloaded && isIOS) {
+                <!-- IRClass: not with "Save to device", whose share sheet lists the same apps (and the save actions). -->
+                @if (isDownloaded && isIOS && !canSaveToDevice) {
                     <ion-button fill="clear" (click)="openFile($event, true)" [title]="openButtonLabel | translate">
                         <ion-icon slot="icon-only" [name]="openButtonIcon" aria-hidden="true" />
                     </ion-button>
