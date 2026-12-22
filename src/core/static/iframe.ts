@@ -555,11 +555,8 @@ export class CoreIframe {
      * @param url Iframe URL.
      * @returns Boolean.
      */
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     static shouldDisplayHelpForUrl(url: string): boolean {
-        // IRClass: don't show "Is this content not working?" under embedded content. Site pages wait for an auto-login key
-        // on iOS instead (see coreIrclassGetIframeAutoLoginUrl), so users don't need to change the iOS tracking setting.
-        return false;
+        return CoreIframe.shouldDisplayHelp() && !CoreUrl.isLocalFileUrl(url);
     }
 
     /**
