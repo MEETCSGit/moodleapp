@@ -82,12 +82,15 @@
 
                     @if (currentPolicy) {
 
-                        <ion-item class="ion-text-wrap core-site-policy-summary">
-                            <ion-label>
-                                <core-format-text [text]="currentPolicy.summary" contextLevel="system" [contextInstanceId]="0"
-                                    (afterRender)="checkScroll()" />
-                            </ion-label>
-                        </ion-item>
+                        <!-- IRClass: no empty space when the policy has no summary (#182). -->
+                        @if (currentPolicy.summary?.trim()) {
+                            <ion-item class="ion-text-wrap core-site-policy-summary">
+                                <ion-label>
+                                    <core-format-text [text]="currentPolicy.summary" contextLevel="system" [contextInstanceId]="0"
+                                        (afterRender)="checkScroll()" />
+                                </ion-label>
+                            </ion-item>
+                        }
                         <ion-item class="ion-text-wrap core-site-policy-content">
                             <ion-label>
                                 <core-format-text [text]="currentPolicy.content" contextLevel="system" [contextInstanceId]="0"
