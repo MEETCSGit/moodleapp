@@ -313,7 +313,8 @@ export default class CorePolicySitePolicyPage implements OnInit, OnDestroy {
         this.currentPolicy = undefined;
         this.stepData = undefined;
         this.showConsentForm = true;
-        this.title = Translate.instant('core.policy.consentpagetitle');
+        // IRClass: same heading as the website consent page (#182).
+        this.title = Translate.instant('core.irclasspolicypagetitle');
         this.subTitle = Translate.instant('core.policy.agreepolicies');
 
         this.logAnalyticsConsentFormView();
@@ -338,6 +339,16 @@ export default class CorePolicySitePolicyPage implements OnInit, OnDestroy {
             undefined;
 
         this.logAnalyticsPolicyView();
+    }
+
+    /**
+     * IRClass: whether the button of the policy shown leads to the consent form (last policy to read), labelled
+     * "Continue to acknowledgement" as on the website (#182).
+     *
+     * @returns Whether it does.
+     */
+    get nextIsConsentForm(): boolean {
+        return !this.agreeInOwnPage && !!this.pendingPolicies && this.numPolicy >= this.pendingPolicies.length;
     }
 
     /**

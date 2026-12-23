@@ -21,23 +21,23 @@
     <core-loading [hideUntil]="policyLoaded">
         @if (policiesForm) {
             <form [formGroup]="policiesForm" (ngSubmit)="submitAcceptances($event)">
-                @if (stepData) {
-                    <ion-item class="core-site-policy-top-bar">
-                        <ion-label>
-                            <p>{{ 'core.policy.steppolicies' | translate:{ $a:stepData } }}</p>
-                        </ion-label>
-                    </ion-item>
-                }
-
+                <!-- IRClass: same order and texts as the website (#182): title, step, then the lead line. -->
                 @if (title) {
-                    <ion-item class="ion-text-wrap">
+                    <ion-item class="ion-text-wrap core-site-policy-head">
                         <ion-label>
                             <h2>{{ title }}</h2>
-                            @if (subTitle) {
-                                <p>{{ subTitle }}</p>
+                            @if (stepData) {
+                                <p class="core-site-policy-step">{{ 'core.policy.steppolicies' | translate:{ $a:stepData } }}</p>
                             }
                         </ion-label>
                     </ion-item>
+                }
+                @if (stepData && currentPolicy) {
+                    <p class="core-site-policy-lead ion-margin-horizontal">
+                        {{ 'core.irclasspolicyreadpolicy' | translate:{ $a: currentPolicy.name } }}
+                    </p>
+                } @else if (subTitle) {
+                    <p class="core-site-policy-lead ion-margin-horizontal">{{ subTitle }}</p>
                 }
                 <hr>
 
@@ -121,22 +121,6 @@
 
                     }
 
-                    @if (stepData || hasScroll) {
-                        <ion-item class="core-site-policy-bottom-bar">
-                            <ion-label>
-                                @if (stepData) {
-                                    <p>{{ 'core.policy.steppolicies' | translate:{ $a:stepData } }}</p>
-                                }
-                            </ion-label>
-                            @if (hasScroll) {
-                                <ion-button class="core-site-policy-go-top-button" color="secondary" slot="end" (click)="scrollTop($event)"
-                                    [ariaLabel]="'core.policy.backtotop' | translate">
-                                    <ion-icon name="fas-chevron-up" slot="icon-only" aria-hidden="true" />
-                                </ion-button>
-                            }
-                        </ion-item>
-                    }
-
                     @if (agreeInOwnPage) {
 
                         <ng-container *ngTemplateOutlet="policyForm; context: {policy: currentPolicy}" />
@@ -149,13 +133,22 @@
                     @if ((isPoliciesURL && sitePoliciesURL) || showConsentForm || agreeInOwnPage) {
                         <ion-button type="submit" class="ion-text-wrap" [expand]="isTablet ? null : 'block'"
                             [disabled]="(isPoliciesURL || agreeInOwnPage) && !policiesForm.valid">
-                            {{ 'core.continue' | translate }}
+                            <!-- IRClass: the website consent page button reads Next (#182). -->
+                            {{ (showConsentForm ? 'core.next' : 'core.continue') | translate }}
                         </ion-button>
                     }
                     @if (!isPoliciesURL && currentPolicy && !agreeInOwnPage) {
                         <ion-button class="ion-text-wrap" [expand]="isTablet ? null : 'block'" (click)="nextPolicy($event)">
-                            {{ 'core.next' | translate }}
+                            {{ (nextIsConsentForm ? 'core.irclasspolicycontinuetoconsent' : 'core.next') | translate }}
                         </ion-button>
+                    }
+                    @if (!isPoliciesURL && currentPolicy) {
+                        <div class="core-site-policy-top-link">
+                            <ion-button fill="clear" size="small" (click)="scrollTop($event)">
+                                {{ 'core.policy.backtotop' | translate }}
+                                <ion-icon name="fas-chevron-up" slot="end" aria-hidden="true" />
+                            </ion-button>
+                        </div>
                     }
                 </div>
             </form>
@@ -166,9 +159,12 @@
 <ng-template #policyForm let-policy="policy">
     @if (!policy.optional && policiesForm) {
         <ion-item class="ion-text-wrap">
-            <ion-checkbox [formControl]="policiesForm.controls['agreepolicy' + policy.versionid]">
-                <p [core-mark-required]="true">
-                    {{ 'core.policy.havereadandagreepolicy' | translate:{ policyname:policy.name } }}
+            <!-- IRClass: same as the website (#182): checkbox first, "I agree to the X.", then the word Required. -->
+            <ion-checkbox labelPlacement="end" justify="start" class="core-site-policy-agree"
+                [formControl]="policiesForm.controls['agreepolicy' + policy.versionid]" [attr.aria-required]="true">
+                <p>
+                    <span>{{ 'core.irclasspolicyiagree' | translate:{ $a: policy.name } }}</span>
+                    <span class="core-site-policy-required">{{ 'core.irclasspolicyrequired' | translate }}</span>
                 </p>
             </ion-checkbox>
             <core-input-errors [control]="policiesForm.controls['agreepolicy' + policy.versionid]" [errorMessages]="policiesErrors" />
@@ -177,7 +173,7 @@
         <ion-radio-group [formControl]="policiesForm.controls['agreepolicy' + policy.versionid]">
             <ion-item class="ion-text-wrap">
                 <ion-radio [value]="1">
-                    <p>{{ 'core.policy.havereadandagreepolicy' | translate:{ policyname:policy.name } }}</p>
+                    <p>{{ 'core.irclasspolicyiagree' | translate:{ $a: policy.name } }}</p>
                 </ion-radio>
             </ion-item>
             <ion-item class="ion-text-wrap">

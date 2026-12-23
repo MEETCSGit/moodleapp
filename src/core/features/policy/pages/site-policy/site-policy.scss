@@ -24,15 +24,49 @@
             --inner-border-width: 0;
         }
 
-        .core-site-policy-top-bar, .core-site-policy-bottom-bar {
-            font-size: 0.875rem;
-        }
-
-        .core-site-policy-top-bar ion-label {
+        // IRClass: same look as the website policy pages (#182).
+        .core-site-policy-head ion-label {
             margin-bottom: 0;
         }
-        .core-site-policy-bottom-bar ion-label {
-            margin-top: 0;
+
+        .core-site-policy-step {
+            font-size: 0.875rem;
+            margin-top: 4px;
+        }
+
+        .core-site-policy-lead {
+            font-size: 1.125rem;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--core-color, #21225f);
+            margin-top: 12px;
+            margin-bottom: 12px;
+        }
+
+        .core-site-policy-agree p {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 4px 12px;
+            margin: 0;
+            white-space: normal;
+        }
+
+        .core-site-policy-required {
+            margin-inline-start: auto;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #4b4e5a;
+        }
+
+        .core-site-policy-top-link {
+            display: flex;
+            justify-content: flex-end;
+
+            ion-button {
+                font-size: 0.875rem;
+                text-transform: none;
+            }
         }
 
         .core-site-policy-link {
@@ -55,12 +89,6 @@
 
         .core-site-policy-content ion-label {
             margin-top: 0;
-        }
-
-        .core-site-policy-go-top-button {
-            --border-radius: 50%;
-            --box-shadow: 0 3px 5px -1px rgba(0, 0, 0, .2), 0 6px 10px 0 rgba(0, 0, 0, .14), 0 1px 18px 0 rgba(0, 0, 0, .12);
-            margin-bottom: 8px;
         }
 
         .core-site-policy-buttons {
