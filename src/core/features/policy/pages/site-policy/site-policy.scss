@@ -1,9 +1,16 @@
 @use "src/theme/globals" as *;
 
 :host {
+    // IRClass: white page and a thin light line, as on the website policy pages (#182).
+    ion-content {
+        --background: var(--white, #ffffff);
+    }
+
     hr {
-        background: var(--black);
-        margin: 0 16px;
+        height: 1px;
+        border: 0;
+        background: #dee2e6;
+        margin: 0 16px 16px;
     }
 
     h2 {
