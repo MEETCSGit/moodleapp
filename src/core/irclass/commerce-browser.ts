@@ -39,10 +39,14 @@ import { InAppBrowserObject, InAppBrowserOptions } from '@awesome-cordova-plugin
  * Every site page loaded by this browser is checked (Moodle pages carry the user id, M.cfg.userId):
  * - the app account: fine, and remembered;
  * - not logged in (the website login page shows when there was no key): the learner may log in, as themselves only;
- * - another account (an old login the app did not know about): that account is logged out in the same browser at once,
- *   before anything can be bought or filled in for it, and the page opens again as the app account (with a key, or the
- *   website login page when the site gives no key now). If the learner then logs in by hand as another account again,
- *   the page closes with a message (issue #152).
+ * - another account (an old login the app did not know about, or a login typed by hand): that account is logged out in
+ *   the same browser at once, before anything can be bought or filled in for it. Once the page shows it is really logged
+ *   out, the page first opened (checkout, registration...) opens again as the app account (with a key, or the website
+ *   login page when the site gives no key now), with a notice in the page saying why. If the learner then logs in by hand
+ *   as another account again, the page closes with a message (issue #152).
+ *
+ * The website remembers the last username typed (Moodle "Remember username" cookie, which the app cannot delete), so its
+ * login page could suggest the other account again: the app empties that field unless it holds the app account.
  */
 
 /** Site and user the in-app browser is logged in as. */
@@ -60,6 +64,9 @@ const PAGE_USER_SCRIPT = '(function() { return window.M && M.cfg ? Number(M.cfg.
 /** Script run in a page logged in as another account: log it out (Moodle logout with the page session key). */
 const PAGE_LOGOUT_SCRIPT = '(function() { if (!window.M || !M.cfg || !M.cfg.sesskey) { return false; } ' +
     'window.location.href = M.cfg.wwwroot + "/login/logout.php?sesskey=" + M.cfg.sesskey; return true; })()';
+
+/** Id of the notice shown in the page after another account was logged out. */
+const NOTICE_ID = 'irclass-other-account-notice';
 
 CoreEvents.on(CoreEvents.IAB_LOAD_START, (event) => {
     const url = event.url || '';
@@ -134,9 +141,69 @@ export async function coreIrclassOpenCommercePage(url: string, options: InAppBro
         clearsessioncache: clearSession ? 'yes' : 'no',
     });
 
-    checkPageAccounts(browser, site);
+    checkPageAccounts(browser, site, url);
 
     return browser;
+}
+
+/**
+ * Get the Moodle user of the page loaded in the browser.
+ *
+ * @param browser In-app browser.
+ * @returns User id, 0 when not logged in, undefined when not a Moodle page or unknown.
+ */
+async function getPageUserId(browser: InAppBrowserObject): Promise<number | undefined> {
+    const result = await CorePromiseUtils.ignoreErrors(browser.executeScript({ code: PAGE_USER_SCRIPT }));
+    const userId = result?.[0];
+
+    return typeof userId === 'number' ? userId : undefined;
+}
+
+/**
+ * Log out the account of the page loaded in the browser.
+ *
+ * @param browser In-app browser.
+ * @returns Whether the log-out was started.
+ */
+async function logOutPage(browser: InAppBrowserObject): Promise<boolean> {
+    const result = await CorePromiseUtils.ignoreErrors(browser.executeScript({ code: PAGE_LOGOUT_SCRIPT }));
+
+    return !!result?.[0];
+}
+
+/**
+ * Show a notice at the top of the page loaded in the browser: another account was logged out, log in as the app account.
+ *
+ * @param browser In-app browser.
+ * @param site App site.
+ */
+function showOtherAccountNotice(browser: InAppBrowserObject, site: CoreSite): void {
+    const text = Translate.instant('core.irclassotheraccountloggedout', { $a: site.getInfo()?.fullname ?? '' });
+    const code = '(function(id, text) { if (!document.body || document.getElementById(id)) { return; } ' +
+        'var notice = document.createElement("div"); notice.id = id; notice.setAttribute("role", "alert"); ' +
+        'notice.textContent = text; notice.style.cssText = "position: sticky; top: 0; z-index: 2147483647; margin: 0; ' +
+        'padding: 12px 16px; background: #fff4e5; color: #663c00; border-bottom: 1px solid #ffb74d; ' +
+        'font: 15px/1.4 sans-serif;"; document.body.insertBefore(notice, document.body.firstChild); })' +
+        `(${JSON.stringify(NOTICE_ID)}, ${JSON.stringify(text)})`;
+
+    CorePromiseUtils.ignoreErrors(browser.executeScript({ code }));
+}
+
+/**
+ * Empty the username field of the website login page unless it holds the app account (the website remembers the last
+ * username typed, which can be another account).
+ *
+ * @param browser In-app browser.
+ * @param site App site.
+ */
+function clearRememberedUsername(browser: InAppBrowserObject, site: CoreSite): void {
+    const ownUsername = (site.getInfo()?.username ?? '').toLowerCase();
+    const code = '(function(own) { var fields = document.querySelectorAll("input[name=\\"username\\"]"); ' +
+        'for (var i = 0; i < fields.length; i++) { ' +
+        'if (fields[i].value && fields[i].value.trim().toLowerCase() !== own) { fields[i].value = ""; } } })' +
+        `(${JSON.stringify(ownUsername)})`;
+
+    CorePromiseUtils.ignoreErrors(browser.executeScript({ code }));
 }
 
 /**
@@ -145,41 +212,84 @@ export async function coreIrclassOpenCommercePage(url: string, options: InAppBro
  *
  * @param browser In-app browser.
  * @param site App site.
+ * @param startUrl Page first opened (checkout, registration...), opened again after logging out another account.
  */
-function checkPageAccounts(browser: InAppBrowserObject, site: CoreSite): void {
+function checkPageAccounts(browser: InAppBrowserObject, site: CoreSite, startUrl: string): void {
     let loggedOutOtherAccount = false; // Another account was already logged out in this browser.
-    let pageToReopen: string | undefined; // Page to open again once the other account is logged out.
+    let reopenAfterLogout = false; // Open the first page again once the other account is really logged out.
+    let logoutRetried = false; // The log-out was started again because the account was still logged in.
+    let showNotice = false; // Show the notice in the pages until the app account is logged in.
+
+    const isOtherAccount = (userId?: number): userId is number =>
+        !!userId && userId > 1 && userId !== site.getUserId();
+
+    const closeWithMessage = (): void => {
+        browser.close();
+        CoreAlerts.show({
+            header: Translate.instant('core.irclassotheraccounttitle'),
+            message: Translate.instant('core.irclassotheraccount', { $a: site.getInfo()?.fullname ?? '' }),
+        });
+    };
 
     const loadStop = browser.on('loadstop').subscribe(async (event) => {
         const url = event.url || '';
 
-        if (pageToReopen) {
-            if (url.includes('/login/logout.php')) {
-                return; // Still logging out.
+        if (!url || url.includes('/login/logout.php')) {
+            return; // Unknown page, or still logging out.
+        }
+
+        if (reopenAfterLogout) {
+            const userId = await getPageUserId(browser);
+            if (isOtherAccount(userId)) {
+                // Not logged out yet (the log-out page was not reached, or the page navigated away before it): never
+                // open the app account's page now, the website refuses a key login while another account is logged in.
+                if (!logoutRetried) {
+                    logoutRetried = true;
+                    if (await logOutPage(browser)) {
+                        return;
+                    }
+                }
+
+                reopenAfterLogout = false;
+                setBrowserLogin(undefined);
+                closeWithMessage();
+
+                return;
             }
 
-            // Logged out: open the page again as the app account (with a key when the site gives one now, otherwise the
-            // website login page, which returns to the page after the login).
-            const page = pageToReopen;
-            pageToReopen = undefined;
-            const pageUrl = await site.getAutoLoginUrl(page, false);
+            // Logged out: open the first page again as the app account (with a key when the site gives one now,
+            // otherwise the website login page, which returns to the page after the login). Not the page where the
+            // other account was found: it can be a page that only works logged in as that account (policy agreement).
+            reopenAfterLogout = false;
+            const pageUrl = await site.getAutoLoginUrl(startUrl, false);
             browser.executeScript({ code: `window.location.href = ${JSON.stringify(pageUrl)};` });
 
             return;
         }
 
-        if (!url || !site.containsUrl(url)) {
+        if (!site.containsUrl(url)) {
             return; // Payment gateway or other website: no Moodle account there.
         }
 
-        const result = await CorePromiseUtils.ignoreErrors(browser.executeScript({ code: PAGE_USER_SCRIPT }));
-        const pageUserId = Number(result?.[0]);
+        const pageUserId = await getPageUserId(browser);
         if (!pageUserId || pageUserId <= 1) {
-            return; // Not a Moodle page, not logged in (login page) or guest.
+            // Not a Moodle page, not logged in (login page) or guest.
+            if (pageUserId === 0) {
+                if (showNotice) {
+                    showOtherAccountNotice(browser, site);
+                }
+                clearRememberedUsername(browser, site);
+            }
+
+            return;
         }
 
         if (pageUserId === site.getUserId()) {
             setBrowserLogin({ siteId: site.getId(), userId: pageUserId });
+            if (showNotice) {
+                showNotice = false;
+                showOtherAccountNotice(browser, site);
+            }
 
             return;
         }
@@ -188,22 +298,18 @@ function checkPageAccounts(browser: InAppBrowserObject, site: CoreSite): void {
         setBrowserLogin(undefined);
 
         if (!loggedOutOtherAccount) {
-            // An old login (for example from before switching account in the app): log it out and open the page again.
+            // An old login, or one typed by hand: log it out and open the first page again.
             loggedOutOtherAccount = true;
-            const logout = await CorePromiseUtils.ignoreErrors(browser.executeScript({ code: PAGE_LOGOUT_SCRIPT }));
-            if (logout?.[0]) {
-                pageToReopen = url;
+            if (await logOutPage(browser)) {
+                reopenAfterLogout = true;
+                showNotice = true;
 
                 return;
             }
         }
 
         // Logged in by hand as another account again (or it could not be logged out): close with a message.
-        browser.close();
-        CoreAlerts.show({
-            header: Translate.instant('core.irclassotheraccounttitle'),
-            message: Translate.instant('core.irclassotheraccount', { $a: site.getInfo()?.fullname ?? '' }),
-        });
+        closeWithMessage();
     });
 
     const exit = browser.on('exit').subscribe(() => {
